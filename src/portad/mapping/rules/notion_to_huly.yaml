@@ -1,0 +1,53 @@
+# PortaD mapping rules: Notion -> Huly (Unified Import Format)
+# Deterministic and documented — no hidden magic (review §73).
+# This pair-specific file wins over rules/huly.yaml (target defaults); keep
+# the two in sync unless the Notion pair genuinely diverges.
+source: notion
+target: huly
+
+# Neutral entity type -> Huly target kind.
+entity_map:
+  workspace: workspace
+  page: document
+  database: project
+  database_record: issue
+  user: member
+  attachment: file
+  tag: none
+  relation: none
+  comment: none
+  permission: none
+
+# Status-like property names are tried in order; if none match, a select
+# field whose value is a known status key is used (documented fallback).
+status_property_names: [Status, status]
+status_value_fallback: true
+status_map:
+  Backlog: Backlog
+  Todo: Todo
+  Planned: Todo
+  "In progress": "In Progress"
+  "In Progress": "In Progress"
+  Doing: "In Progress"
+  InReview: "In Progress"
+  Review: "In Progress"
+  Done: Done
+  Complete: Done
+  Completed: Done
+  Canceled: Canceled
+  Cancelled: Canceled
+
+priority_property_names: [Priority, priority]
+priority_map:
+  Low: Low
+  Medium: Medium
+  High: High
+  Urgent: Urgent
+
+# Numeric source values are treated as hours (Huly estimation unit).
+estimate_property_names: [Estimate, estimate, "Estimate (h)", "Estimate (hours)"]
+
+# portad relation types (core or custom: slugs) that carry an assignee.
+assignee_relations: [assigned_to, "custom:owner", "custom:assignee"]
+
+default_issue_status: Backlog
