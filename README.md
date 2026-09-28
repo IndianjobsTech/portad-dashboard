@@ -51,6 +51,15 @@ portad report <package> --html out.html  # same report as a standalone HTML page
 Exit codes: `0` success · `1` validation/usage error · `2` not implemented yet
 (scaffold stage).
 
+## Hosted API (Railway)
+
+`python -m portad.api` runs the minimal FastAPI service behind the hosted
+plane (`GET /`, `GET /healthz` — review §5): it honours Railway's `$PORT` and
+is started by the `railpack.json` start command on every deploy. The same
+project also runs a PostgreSQL service (official `postgres:17` image on a
+volume); the API service receives an interpolated `DATABASE_URL`, ready for
+the M9 job-state store.
+
 ## Status
 
 **M7 — the full pipeline is measurable and verified**:
