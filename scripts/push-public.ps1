@@ -4,6 +4,8 @@
 # The public mirror may receive direct commits (e.g. a merged PR). Those are
 # fetched and merged into the subtree split before pushing, so the push is a
 # fast-forward instead of being rejected with "fetch first".
+#
+# NOTE: keep this file ASCII-only; Windows PowerShell 5.1 reads it as cp1252.
 param()
 
 $ErrorActionPreference = "Stop"
@@ -58,7 +60,7 @@ git merge --no-edit $split 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) {
   git merge --abort 2>$null | Out-Null
   git checkout -q $original
-  Write-Host "merge conflict between web/ and public/main — resolve it manually," -ForegroundColor Red
+  Write-Host "merge conflict between web/ and public/main - resolve it manually," -ForegroundColor Red
   Write-Host "then run: git push public public-sync:main" -ForegroundColor Red
   exit 1
 }
