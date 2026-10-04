@@ -13,6 +13,10 @@ Source → PortaD package → Target
 
 Know what you can preserve — **before** you migrate.
 
+## Live
+
+Production dashboard: **<https://portad.vishmuka.in>**
+
 ## Documentation
 
 - [Architecture & design review](docs/PORTAD_REVIEW.md) — plan, architecture, infra (Vercel / Railway / Firebase)

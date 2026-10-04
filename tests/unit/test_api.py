@@ -21,9 +21,9 @@ def test_healthz_ok() -> None:
     assert body["version"]
 
 
-def test_cors_allows_vercel_origin() -> None:
-    resp = client.get("/healthz", headers={"Origin": "https://porta-d.vercel.app"})
-    assert resp.headers.get("access-control-allow-origin") == "https://porta-d.vercel.app"
+def test_cors_allows_production_origin() -> None:
+    resp = client.get("/healthz", headers={"Origin": "https://portad.vishmuka.in"})
+    assert resp.headers.get("access-control-allow-origin") == "https://portad.vishmuka.in"
 
 
 def test_cors_allows_preview_origin() -> None:

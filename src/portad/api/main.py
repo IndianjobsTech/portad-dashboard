@@ -22,7 +22,11 @@ _extra_origins = [
 ]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", *_extra_origins],
+    allow_origins=[
+        "http://localhost:3000",
+        "https://portad.vishmuka.in",
+        *_extra_origins,
+    ],
     allow_origin_regex=r"https://.*\.vercel\.app",
     allow_methods=["GET", "OPTIONS"],
     allow_headers=["*"],
