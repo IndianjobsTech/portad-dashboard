@@ -290,6 +290,10 @@ browser, GitHub Actions CI (ruff + mypy + tests), and **resumable migration**:
 Next: v0.1 community release + docs site (M9) — see the
 [review doc](docs/PORTAD_REVIEW.md) §6.
 
+## Project governance and delivery
+
+See [the organization operating model](docs/ORGANIZATION_OPERATING_MODEL.md) for cross-repository ownership, sprint workflow, definitions of ready/done, review expectations, release gates, and the maintainer setup checklist. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR and [SUPPORT.md](SUPPORT.md) for issue routing and escalation.
+
 ## License
 
 MIT — © 2026 VishMuKa TechWorks Private Limited.
