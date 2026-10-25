@@ -22,6 +22,7 @@ Production dashboard: **<https://portad.vishmuka.in>**
 - [Architecture & design review](docs/PORTAD_REVIEW.md) — plan, architecture, infra (Vercel / Railway / Firebase)
 - [PortaD Specification v0.1](docs/specification/portad-spec-v0.1.md) — entities, manifest, checksums, compatibility classes
 - [Adapter contribution guide](docs/ADAPTER_GUIDE.md) — build, register and test a source/target adapter
+- [Production-readiness plan through 15 December 2026](docs/PRODUCTION_READINESS_PLAN_2026-12-15.md) — bounded pilot scope, migration lifecycle, delivery phases, release gates, risks, and go/no-go decision
 
 ## Provider support
 
