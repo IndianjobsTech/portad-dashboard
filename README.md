@@ -22,6 +22,7 @@ Production dashboard: **<https://portad.vishmuka.in>**
 - [Architecture & design review](docs/PORTAD_REVIEW.md) — plan, architecture, infra (Vercel / Railway / Firebase)
 - [PortaD Specification v0.1](docs/specification/portad-spec-v0.1.md) — entities, manifest, checksums, compatibility classes
 - [Adapter contribution guide](docs/ADAPTER_GUIDE.md) — build, register and test a source/target adapter
+- [Production-readiness plan through 15 December 2026](docs/PRODUCTION_READINESS_PLAN_2026-12-15.md) — bounded pilot scope, migration lifecycle, delivery phases, release gates, risks, and go/no-go decision
 
 ## Provider support
 
@@ -288,6 +289,10 @@ browser, GitHub Actions CI (ruff + mypy + tests), and **resumable migration**:
 (package writes are atomic, so a file is either complete or absent).
 Next: v0.1 community release + docs site (M9) — see the
 [review doc](docs/PORTAD_REVIEW.md) §6.
+
+## Project governance and delivery
+
+See [the organization operating model](docs/ORGANIZATION_OPERATING_MODEL.md) for cross-repository ownership, sprint workflow, definitions of ready/done, review expectations, release gates, and the maintainer setup checklist. See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR and [SUPPORT.md](SUPPORT.md) for issue routing and escalation.
 
 ## License
 
