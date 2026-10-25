@@ -291,3 +291,22 @@ A GO authorizes only the exact scope listed in this record. It does not certify 
 - Every PR: link issue, identify risk level, show test evidence, and document user-visible behavior changes.
 
 Track delivery and quality trends, not individual commit counts. Maintain one GitHub issue per deliverable with acceptance criteria and evidence links.
+
+
+## 12. GitHub execution issue map
+
+These issues were created to turn the phases above into trackable work. Maintainers should assign owners and mentors after confirming capacity.
+
+- [Execution umbrella and release gates](https://github.com/IndianjobsTech/PortaD/issues/3)
+- [Sprint 1 — Baseline audit](https://github.com/IndianjobsTech/PortaD/issues/4)
+- [Sprint 1 — Adapter/package contracts and error semantics](https://github.com/IndianjobsTech/PortaD/issues/5)
+- [Sprint 1 — Threat model and security review](https://github.com/IndianjobsTech/PortaD/issues/6)
+- [Sprint 2 — Package integrity and malformed-input tests](https://github.com/IndianjobsTech/PortaD/issues/7)
+- [Sprint 2 — Retry, throttling, interruption, and resume safety](https://github.com/IndianjobsTech/PortaD/issues/8)
+- [Sprint 3 — End-to-end pilot and reconciliation](https://github.com/IndianjobsTech/PortaD/issues/9)
+- [Sprint 4 — Release candidate, CI, packaging, and runbooks](https://github.com/IndianjobsTech/PortaD/issues/10)
+- [Sprint 5 — Controlled pilot](https://github.com/IndianjobsTech/PortaD/issues/11)
+- [Sprint 6 — Final hardening and go/no-go](https://github.com/IndianjobsTech/PortaD/issues/12)
+- [Weekly review and sprint planning template issue](https://github.com/IndianjobsTech/PortaD/issues/13)
+
+These issues are not yet assigned to people, and sprint milestones/project-board fields are not yet configured. Do not treat them as committed capacity until owners and due dates are confirmed.
