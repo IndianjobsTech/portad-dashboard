@@ -39,3 +39,32 @@ def test_cors_allows_preview_origin() -> None:
 def test_cors_rejects_unknown_origin() -> None:
     resp = client.get("/healthz", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in resp.headers
+
+
+def test_capabilities_returns_registered_providers():
+    response = client.get("/api/v1/capabilities")
+
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "providers" in data
+
+    providers = {provider["name"]: provider for provider in data["providers"]}
+
+    assert "notion" in providers
+    assert "huly" in providers
+
+    assert providers["notion"]["direction"] == "source"
+    assert providers["huly"]["direction"] == "target"
+
+
+def test_capabilities_includes_planned_providers():
+    response = client.get("/api/v1/capabilities")
+
+    assert response.status_code == 200
+
+    providers = {provider["name"]: provider for provider in response.json()["providers"]}
+
+    assert providers["trello"]["status"] == "planned"
+    assert providers["clickup"]["status"] == "planned"
+    assert providers["asana"]["status"] == "planned"
