@@ -8,6 +8,8 @@ from importlib.metadata import PackageNotFoundError, version
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from portad.adapters import AdapterInfo, all_adapters
+
 try:
     __version__ = version("portad")
 except PackageNotFoundError:  # pragma: no cover - source checkout without install
@@ -41,3 +43,16 @@ def root() -> dict[str, str]:
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok", "version": __version__}
+
+
+@app.get(
+    "/api/v1/capabilities",
+    response_model=dict[str, list[AdapterInfo]],
+)
+def capabilities() -> dict[str, list[AdapterInfo]]:
+    """Return registered source and target adapter metadata."""
+    providers = sorted(
+        all_adapters().values(),
+        key=lambda adapter: adapter.name,
+    )
+    return {"providers": providers}
