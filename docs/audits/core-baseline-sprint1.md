@@ -1,8 +1,9 @@
 # PortaD Core: Baseline Audit & Technical Assessment
 **Target Milestone:** Sprint 1 Baseline Evidence (Issue #4)  
-**Date:** 05 November 2026  
+**Date:** 05 November 2026 (Updated with Review Clarifications: 06 November 2026)  
 **Auditor:** @sathwiktumma18  
-**Repository:** `IndianjobsTech/PortaD` (Private Core Monorepo)
+**Repository:** `IndianjobsTech/PortaD` (Private Core Monorepo)  
+**Audited Commit SHA:** `1a6b1c9` (`Add API endpoint for adapter capabilities (#16)`)
 
 ---
 
@@ -20,16 +21,21 @@ All assertions in this document are backed by executed command outputs, code ins
 - **Operating System:** Windows 11 (AMD64)
 - **Python Version:** 3.14.0 (CPython)
 - **Package & Virtualenv Manager:** `uv 0.11.19`
-- **Playwright Chromium:** Headless Shell 153.0.8010.12 (Playwright v1243)
+- **Dependency Lockfile:** Committed `uv.lock` (strictly enforced, zero unpinned packages)
+- **Playwright Package Version:** `playwright==1.48.0`
+- **Playwright Browser Binaries:** Chromium Headless Shell 153.0.8010.12 (Playwright v1243)
 
 ### Installation & Quality Gate Results
-| Command | Outcome | Details / Metrics |
-| :--- | :--- | :--- |
-| `uv sync` | **PASSED** | Resolved 45 packages in 19ms; virtualenv `.venv` created and populated cleanly. |
-| `uv run ruff check .` | **PASSED** | 0 errors across all source trees and tests. |
-| `uv run mypy src/portad` | **PASSED** | Static type check passed across 45 source files. |
-| `uv run pytest -v` | **PASSED** | **182 / 182 tests passed** (unit + Playwright E2E browser tests) in 15.98s. |
-| `uv run portad --version`| **PASSED** | `portad 0.1.0 (spec 0.1)` |
+The baseline was validated locally in a completely clean `.venv` environment initialized from `uv.lock`. Remote continuous integration was verified against the latest upstream GitHub Actions run.
+
+| Check / Command | Environment | Outcome | Details / Metrics | Evidence Reference |
+| :--- | :--- | :--- | :--- | :--- |
+| `uv sync` | Local (Clean) | **PASSED** | Resolved 45 packages from `uv.lock` in 19ms; `.venv` populated cleanly. | Local execution log |
+| `uv run ruff check .` | Local | **PASSED** | 0 errors, 0 warnings across all source trees and tests. | Local execution log |
+| `uv run mypy src/portad` | Local | **PASSED** | Static type check passed across 45 source files. | Local execution log |
+| `uv run pytest -v` | Local | **PASSED** | **182 / 182 tests passed** (unit + Playwright Chromium E2E) in 15.98s. | Local execution log |
+| `uv run portad --version`| Local | **PASSED** | `portad 0.1.0 (spec 0.1)` | Local execution log |
+| GitHub Actions CI | Remote | **PASSED** | `uv sync`, Ruff, mypy, Playwright install, pytest suite completed in 1m 9s. | CI Run `#41679981539` (commit `1a6b1c9`) |
 
 ---
 
@@ -54,7 +60,7 @@ We traced and executed the proposed migration path (`Source → .portad package 
 
 ```
 ┌──────────────────┐
-│  Source Extract  │  portad export notion -o workspace.portad
+│  Source Extract  │  portad export notion -o workspace.portad (or synthetic fixtures)
 └────────┬─────────┘
          ▼
 ┌──────────────────┐
@@ -74,7 +80,11 @@ We traced and executed the proposed migration path (`Source → .portad package 
 └──────────────────┘
 ```
 
-### Execution Log Evidence (Synthetic Test Run)
+### Execution Log Evidence (Synthetic Fixture Run)
+> **Note on Execution Scope:** The trace below was executed using **`fixtures.portad`** (the synthetic workspace fixture). This verifies the internal engine, schema parser, transformation rules, and asset generators without external network dependencies.
+> 
+> **Real Notion Path Status:** Adapter logic (`src/portad/adapters/notion/`) is unit-tested and implemented. However, end-to-end execution against a **real, live Notion workspace** requires production Notion API tokens/OAuth credentials and is scheduled for the live pilot phase in Sprint 3 / Sprint 5.
+
 1. **`portad validate`:**
    ```text
    PortaD validate -> fixtures.portad
@@ -119,31 +129,44 @@ We traced and executed the proposed migration path (`Source → .portad package 
 
 ---
 
-## 5. Huly Import Boundary: Manual vs Automated
+## 5. Huly Import & Verification Boundary
 
-- **Current Implementation Boundary:**
-  - PortaD's `portad import huly` generates a standard **Huly Unified Import Format (UIF)** directory on local disk containing:
-    - Space configurations (`space.yaml`).
-    - Project documents and issues formatted as markdown with YAML frontmatter.
-    - Attachments organized under `files/` with intact SHA-256 integrity.
-  - **The final ingestion step into a running Huly instance is manual**: An administrator feeds this exported directory into Huly's official Import Tool (`docs.huly.io -> Import Tool`).
-  - **Conclusion:** PortaD does not directly call Huly's internal database or REST APIs; it produces a verified, compliant import bundle.
+- **Artifact Verification Boundary (7/7 Artifacts):**
+  - The `portad verify` pass confirming **7/7 artifacts** refers strictly to the **filesystem artifacts generated in the Huly Unified Import Format (UIF) bundle directory**:
+    - Space definition (`space.yaml`).
+    - Project document files with YAML frontmatter.
+    - Issue markdown records with status and dates.
+    - Exported attachment files in `files/` with matching SHA-256 checksums.
+  - **It does NOT indicate ingestion into a live running Huly database instance.**
+- **Manual vs Automated Boundary:**
+  - PortaD's automated responsibility ends with emitting and verifying the compliant UIF package.
+  - Feeding this bundle into a running Huly instance is an administrative operation performed via Huly's official Import Tool (`docs.huly.io -> Import Tool`).
 
 ---
 
-## 6. Known Unsupported Entities, Gaps & Limitations
+## 6. Known Unsupported Entities, Gaps & Pilot Limitations
 
-Based on `portad.mapping.engine` and test traces:
+### A. Format & Schema Limitations
 1. **Labels & Tag Relations:** Huly's Unified Import Format does not support generic entity labels or label-relation graphs. These are classified as `UNSUPPORTED` in `report.json` and dropped with warning logs.
 2. **User Accounts:** Users are carried as name and reference strings; PortaD does not provision new user accounts or invite team members on target platforms.
 3. **Rich Callout Blocks:** Complex Notion-specific block layouts are transformed into standard blockquotes or plain markdown paragraphs (`TRANSFORMED` class).
-4. **Planned Providers:** Trello, ClickUp, and Asana exist only as roadmap stubs in `AdapterInfo` and cannot be run.
+4. **Planned Providers:** Trello, ClickUp, and Asana exist only as roadmap stubs in `AdapterInfo` and return exit code 2 if invoked.
+
+### B. Pilot Readiness vs Synthetic Testing Boundary
+- **Verified in Baseline (Sprint 1):**
+  - Fully verified synthetic migration pipeline (export from fixtures, multi-level validation, transformation, UIF emission, and bundle checksum verification).
+  - CLI commands, error exits, deterministic ID generation, and Playwright Chromium test suites.
+- **Pending Live Validation (Sprint 3–5 Pilot Scope):**
+  - Live Notion REST API rate-limit backoff under large workspaces (>500 pages).
+  - OAuth token expiration and pagination handling with live external network delays.
+  - Ingestion of the generated UIF bundle into a production or self-hosted Huly instance and user acceptance reconciliation.
 
 ---
 
 ## 7. Baseline Health Sign-Off
 
-- **Code Quality:** 0 Ruff errors, 0 mypy type errors.
-- **Test Suite:** 182 / 182 tests passing (unit, contract, diff, and Playwright E2E).
+- **Code Quality:** 0 Ruff errors, 0 mypy type errors across all 45 source files.
+- **Test Suite:** **182 / 182 tests passing** (unit, contract, diff, and Playwright E2E).
 - **Core Stability:** Verified deterministic ID generation, SHA-256 checksumming, and level 1–5 validation pipelines.
-- **Exit Status:** Baseline requirements for **Sprint 1 (Issue #4)** are fully satisfied with verifiable evidence.
+- **Lockfile & Toolchain:** Clean `uv.lock` resolution with Python 3.14 and Playwright 1.48.0.
+- **Exit Status:** Baseline requirements for **Sprint 1 (Issue #4)** are fully satisfied with verifiable evidence and explicit operational boundaries.
