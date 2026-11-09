@@ -1,6 +1,6 @@
 # PortaD Core: Baseline Audit & Technical Assessment
 **Target Milestone:** Sprint 1 Baseline Evidence (Issue #4)  
-**Date:** 05 November 2026 (Updated with Review Clarifications: 06 November 2026)  
+**Date:** 06 November 2026  
 **Auditor:** @sathwiktumma18  
 **Repository:** `IndianjobsTech/PortaD` (Private Core Monorepo)  
 **Audited Commit SHA:** `1a6b1c9` (`Add API endpoint for adapter capabilities (#16)`)
@@ -18,24 +18,24 @@ All assertions in this document are backed by executed command outputs, code ins
 ## 2. Environment & Clean Installation Verification
 
 ### Environment Inventory
-- **Operating System:** Windows 11 (AMD64)
-- **Python Version:** 3.14.0 (CPython)
+- **Local Host OS:** Windows 11 (AMD64)
+- **Local Python Runtime:** Python 3.14.0 (CPython)
+- **Continuous Integration Runtime:** Python 3.12 (ubuntu-latest, defined in `.github/workflows/ci.yml`)
 - **Package & Virtualenv Manager:** `uv 0.11.19`
-- **Dependency Lockfile:** Committed `uv.lock` (strictly enforced, zero unpinned packages)
-- **Playwright Package Version:** `playwright==1.48.0`
-- **Playwright Browser Binaries:** Chromium Headless Shell 153.0.8010.12 (Playwright v1243)
+- **Dependency Resolution:** Committed `uv.lock` records deterministic resolved dependency versions across all 45 direct and transitive packages (while `pyproject.toml` specifies compatibility ranges).
+- **Playwright Package Version:** `playwright==1.63.0` (verified against `uv.lock`)
+- **Playwright Browser Binaries:** Chromium Headless Shell 153.0.8010.12 (Playwright revision 1243)
 
 ### Installation & Quality Gate Results
-The baseline was validated locally in a completely clean `.venv` environment initialized from `uv.lock`. Remote continuous integration was verified against the latest upstream GitHub Actions run.
 
 | Check / Command | Environment | Outcome | Details / Metrics | Evidence Reference |
 | :--- | :--- | :--- | :--- | :--- |
-| `uv sync` | Local (Clean) | **PASSED** | Resolved 45 packages from `uv.lock` in 19ms; `.venv` populated cleanly. | Local execution log |
-| `uv run ruff check .` | Local | **PASSED** | 0 errors, 0 warnings across all source trees and tests. | Local execution log |
-| `uv run mypy src/portad` | Local | **PASSED** | Static type check passed across 45 source files. | Local execution log |
-| `uv run pytest -v` | Local | **PASSED** | **182 / 182 tests passed** (unit + Playwright Chromium E2E) in 15.98s. | Local execution log |
-| `uv run portad --version`| Local | **PASSED** | `portad 0.1.0 (spec 0.1)` | Local execution log |
-| GitHub Actions CI | Remote | **PASSED** | `uv sync`, Ruff, mypy, Playwright install, pytest suite completed in 1m 9s. | CI Run `#41679981539` (commit `1a6b1c9`) |
+| `uv sync` | Local (Clean `.venv`) | **PASSED** | Resolved 45 packages from `uv.lock` in 19ms; `.venv` populated cleanly. | Local execution log |
+| `uv run ruff check .` | Local (Python 3.14) | **PASSED** | 0 errors, 0 warnings across all source trees and tests. | Local execution log |
+| `uv run mypy src/portad` | Local (Python 3.14) | **PASSED** | Static type check passed across 45 source files. | Local execution log |
+| `uv run pytest -v` | Local (Python 3.14) | **PASSED** | **182 / 182 tests passed** (unit + Playwright Chromium E2E) in 15.98s. | Local execution log |
+| `uv run portad --version`| Local (Python 3.14) | **PASSED** | `portad 0.1.0 (spec 0.1)` | Local execution log |
+| GitHub Actions CI | Remote (Python 3.12) | **PASSED** | `uv sync`, Ruff, mypy, Playwright install, pytest suite completed in 1m 9s. | CI Run `#41679981539` (commit `1a6b1c9`) |
 
 ---
 
@@ -81,7 +81,7 @@ We traced and executed the proposed migration path (`Source → .portad package 
 ```
 
 ### Execution Log Evidence (Synthetic Fixture Run)
-> **Note on Execution Scope:** The trace below was executed using **`fixtures.portad`** (the synthetic workspace fixture). This verifies the internal engine, schema parser, transformation rules, and asset generators without external network dependencies.
+> **Execution Scope:** The trace below was executed using **`fixtures.portad`** (the synthetic workspace fixture). This verifies the internal engine, schema parser, transformation rules, and asset generators without external network dependencies.
 > 
 > **Real Notion Path Status:** Adapter logic (`src/portad/adapters/notion/`) is unit-tested and implemented. However, end-to-end execution against a **real, live Notion workspace** requires production Notion API tokens/OAuth credentials and is scheduled for the live pilot phase in Sprint 3 / Sprint 5.
 
@@ -131,28 +131,32 @@ We traced and executed the proposed migration path (`Source → .portad package 
 
 ## 5. Huly Import & Verification Boundary
 
-- **Artifact Verification Boundary (7/7 Artifacts):**
-  - The `portad verify` pass confirming **7/7 artifacts** refers strictly to the **filesystem artifacts generated in the Huly Unified Import Format (UIF) bundle directory**:
-    - Space definition (`space.yaml`).
-    - Project document files with YAML frontmatter.
-    - Issue markdown records with status and dates.
-    - Exported attachment files in `files/` with matching SHA-256 checksums.
-  - **It does NOT indicate ingestion into a live running Huly database instance.**
-- **Manual vs Automated Boundary:**
-  - PortaD's automated responsibility ends with emitting and verifying the compliant UIF package.
-  - Feeding this bundle into a running Huly instance is an administrative operation performed via Huly's official Import Tool (`docs.huly.io -> Import Tool`).
+### Artifact Inventory (7/7 Verified Artifacts)
+The `portad verify` pass confirming **7/7 artifacts** evaluates the generated filesystem artifacts within the Huly Unified Import Format (UIF) workspace directory:
+
+1. **Primary Space Configuration:** `space.yaml` defining the default Huly workspace container.
+2. **Tracker Space Configuration:** `space.yaml` defining the issue tracker project container.
+3. **Document Markdown 1:** Markdown page with YAML frontmatter containing preserved titles, rich text blocks, and metadata.
+4. **Document Markdown 2:** Secondary markdown page with YAML frontmatter.
+5. **Issue Record 1:** Issue markdown artifact with mapped status, priority, and timestamps.
+6. **Issue Record 2:** Secondary issue markdown artifact with mapped properties.
+7. **Attachment Asset:** Extracted binary payload located under `files/spec-preview.pdf` with verified SHA-256 integrity match.
+
+### Operational Boundary: Manual vs Automated
+- **Automated Responsibility:** PortaD generates and verifies the compliant, self-contained UIF package on disk.
+- **Manual Ingestion Step:** Importing this directory into a live, running Huly database instance is an administrative operation performed via Huly's official Import Tool (`docs.huly.io -> Import Tool`).
+- **Conclusion:** Verification confirms valid artifact generation on disk; it does not indicate live database injection.
 
 ---
 
-## 6. Known Unsupported Entities, Gaps & Pilot Limitations
+## 6. Unsupported Entities, Gaps & Pilot Scope
 
-### A. Format & Schema Limitations
+### Format & Schema Limitations
 1. **Labels & Tag Relations:** Huly's Unified Import Format does not support generic entity labels or label-relation graphs. These are classified as `UNSUPPORTED` in `report.json` and dropped with warning logs.
 2. **User Accounts:** Users are carried as name and reference strings; PortaD does not provision new user accounts or invite team members on target platforms.
 3. **Rich Callout Blocks:** Complex Notion-specific block layouts are transformed into standard blockquotes or plain markdown paragraphs (`TRANSFORMED` class).
-4. **Planned Providers:** Trello, ClickUp, and Asana exist only as roadmap stubs in `AdapterInfo` and return exit code 2 if invoked.
 
-### B. Pilot Readiness vs Synthetic Testing Boundary
+### Pilot Scope Boundary (Synthetic vs Real Provider)
 - **Verified in Baseline (Sprint 1):**
   - Fully verified synthetic migration pipeline (export from fixtures, multi-level validation, transformation, UIF emission, and bundle checksum verification).
   - CLI commands, error exits, deterministic ID generation, and Playwright Chromium test suites.
@@ -168,5 +172,5 @@ We traced and executed the proposed migration path (`Source → .portad package 
 - **Code Quality:** 0 Ruff errors, 0 mypy type errors across all 45 source files.
 - **Test Suite:** **182 / 182 tests passing** (unit, contract, diff, and Playwright E2E).
 - **Core Stability:** Verified deterministic ID generation, SHA-256 checksumming, and level 1–5 validation pipelines.
-- **Lockfile & Toolchain:** Clean `uv.lock` resolution with Python 3.14 and Playwright 1.48.0.
+- **Runtime Coverage:** Verified under Python 3.14 locally and Python 3.12 in CI.
 - **Exit Status:** Baseline requirements for **Sprint 1 (Issue #4)** are fully satisfied with verifiable evidence and explicit operational boundaries.
