@@ -1,10 +1,10 @@
 """Huly Unified Import Format generation tests (M6)."""
-
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from portad.adapters.huly import HulyAdapter, derive_identifier, sanitize
@@ -34,6 +34,51 @@ def test_derive_identifier() -> None:
     assert derive_identifier("12345", used).startswith("P")  # must start with a letter
     assert derive_identifier("Tasks", used) != "TASKS"  # collision resolved
 
+
+def test_find_binary_rejects_attachment_path_traversal(tmp_path: Path) -> None:
+    package = tmp_path / "package"
+    attachments = package / "attachments"
+    attachments.mkdir(parents=True)
+    secret = package / "secret.txt"
+    secret.write_text("not an attachment", encoding="utf-8")
+
+    assert HulyAdapter._find_binary(attachments, "missing-id", "../secret.txt") is None
+    assert HulyAdapter._find_binary(attachments, "../secret", "") is None
+def test_find_binary_rejects_symlinked_attachments_directory(
+    tmp_path: Path,
+) -> None:
+    package = tmp_path / "package"
+    package.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "file.pdf").write_bytes(b"outside")
+
+    attachments = package / "attachments"
+
+    try:
+        attachments.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"Symbolic links are unavailable: {exc}")
+
+    assert HulyAdapter._find_binary(attachments, "file", "file.pdf") is None
+
+
+def test_find_binary_rejects_symlinked_attachment_file(
+    tmp_path: Path,
+) -> None:
+    package = tmp_path / "package"
+    attachments = package / "attachments"
+    attachments.mkdir(parents=True)
+
+    outside = tmp_path / "outside.pdf"
+    outside.write_bytes(b"outside")
+
+    try:
+        (attachments / "file.pdf").symlink_to(outside)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"Symbolic links are unavailable: {exc}")
+
+    assert HulyAdapter._find_binary(attachments, "missing-id", "file.pdf") is None
 
 def test_import_generates_uif_workspace(notion_client, tmp_path: Path) -> None:
     package = _export(notion_client, tmp_path)

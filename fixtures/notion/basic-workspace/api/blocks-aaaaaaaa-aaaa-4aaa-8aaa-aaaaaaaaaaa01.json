@@ -65,7 +65,7 @@
       "image": {
         "type": "file",
         "file": {
-          "url": "https://files.example.com/roadmap.pdf",
+          "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/roadmap.pdf",
           "expiry_time": "2026-09-28T13:00:00.000Z"
         },
         "caption": [{ "plain_text": "Roadmap" }]
