@@ -125,41 +125,43 @@ No additional findings were reported in the credential-redaction implementation,
 
 This does not establish that those components are free of all security issues.
 
+
 ## 4. Remediation Test Coverage
 
 ### Notion tests
 
-The reviewed regression tests cover:
+The regression tests cover:
 
-- Successful download from an approved public media hostname.
+- Successful download from an approved media hostname.
 - Rejection of an untrusted hostname.
 - Rejection of a hostname resolving to a private IP.
-- Rejection of a redirect to a loopback HTTP URL.
+- Rejection of HTTP URLs.
+- Rejection of unsupported ports and URLs containing credentials.
+- Rejection of redirects to loopback HTTP and untrusted HTTPS destinations.
+- Rejection of excessive redirects.
 
-Additional recommended regression tests:
+Additional recommended tests:
 
-- HTTP URLs and unsupported ports.
-- URLs containing credentials.
-- Redirects to untrusted HTTPS hostnames.
-- Missing redirect locations and excessive redirects.
 - Mixed public and private DNS results.
 - Successful redirects between approved media hosts.
+- Missing redirect locations.
 
 ### Huly tests
 
-The reviewed regression tests cover:
+The regression tests cover:
 
 - Rejection of `../secret.txt` as a fallback filename.
 - Rejection of an attachment ID containing traversal components.
 - Normal attachment import and content preservation.
+- Rejection of symlinked attachments directories and symlinked attachment files, where supported.
 
-Additional recommended regression tests:
+Two symlink-related tests were skipped on the Windows environment because symbolic-link creation privileges were unavailable.
 
-- Symlinked attachments directories.
-- Symlinked attachment files.
-- Symlinks pointing outside the attachments directory.
+Additional recommended tests:
 
-Symlink tests should account for Windows permissions and Developer Mode requirements.
+- Symlinks pointing outside the attachments directory, including platform-specific behavior where practical.
+- Race-resistant handling of filesystem changes between validation and copying.
+
 
 ## 5. Methodology and Limitations
 
@@ -173,6 +175,7 @@ Findings describe risks under the stated attacker preconditions. Runtime configu
 
 The review is not a formal penetration test or an independent security certification.
 
+
 ## 6. Remediation and Validation Results
 
 ### Implemented changes
@@ -182,38 +185,41 @@ The review is not a formal penetration test or an independent security certifica
 | Notion SSRF | Approved media hosts, DNS checks, redirect validation | Implemented; further DNS connection hardening recommended |
 | Huly path traversal | Filename validation, path containment, symlink rejection | Implemented; further filesystem race hardening recommended |
 
-### Reported validation
+### Final validation results
 
-The following results were recorded during the remediation work:
+The following checks were completed against the final remediation changes before commit `967164c`:
 
-| Validation | Reported result |
+| Validation | Result |
 |---|---|
-| Targeted Notion and Huly tests | 28 tests passed |
-| Full unit suite | 184 tests passed |
-| Ruff checks on modified files | Passed |
-| Full unit-suite warning | One third-party deprecation warning |
+| Notion client tests | 19 passed |
+| Huly import tests | 7 passed, 2 skipped |
+| Full unit suite | 189 passed, 2 skipped |
+| Ruff (`uv run ruff check .`) | Passed |
+| Mypy (`uv run mypy`) | Passed; no issues in 46 source files |
+| Git diff check (`git diff --check`) | Passed |
 
-Commands used:
+The two skipped Huly tests cover symbolic-link scenarios that could not execute because the Windows environment did not have symbolic-link creation privileges.
 
-```powershell
-uv run pytest tests/unit/test_notion_client.py tests/unit/test_notion_export.py tests/unit/test_huly_import.py
+The full unit suite reported one third-party Starlette deprecation warning related to `httpx` and `starlette.testclient`.
 
-uv run pytest tests/unit
+These results describe local validation performed before commit `967164c`. They do not represent independent maintainer or security-review approval.
 
-uv run ruff check src/portad/adapters/notion/client.py src/portad/adapters/huly/adapter.py tests/unit/test_notion_client.py tests/unit/test_huly_import.py tests/unit/test_checkpoint.py tests/conftest.py
-```
 
-These are recorded validation results from the remediation session. They should be rerun against the final working tree before committing.
 
 ## 7. Remaining Actions
 
-1. Add the recommended Notion URL and redirect regression tests.
-2. Add Huly symlink regression tests where supported by the Windows environment.
-3. Consider stronger DNS-to-connection binding for Notion downloads.
-4. Consider race-resistant filesystem handling for Huly attachment copying.
-5. Rerun the full unit suite, Ruff, and type checking.
-6. Review the final diff before committing.
-7. Record maintainer or security reviewer acceptance and any residual-risk decisions.
+1. Consider stronger DNS-to-connection binding for Notion downloads to reduce the DNS time-of-check/time-of-use risk.
+2. Consider race-resistant filesystem handling for Huly attachment copying.
+3. Evaluate the remaining recommended Notion regression tests:
+   - Mixed public and private DNS results.
+   - Successful redirects between approved media hosts.
+   - Missing redirect locations.
+4. Obtain an independent maintainer or security reviewer assessment of the findings and implemented mitigations.
+5. Assign owners and review dates for accepted residual risks.
+6. Confirm the Issue #6 acceptance criteria and record formal sign-off or explicit NO-GO blockers.
+
+The code changes and local validation are committed in `967164c`. The commit has not yet been pushed for team review.
+
 
 ## 8. Issue #6 Acceptance Assessment
 
