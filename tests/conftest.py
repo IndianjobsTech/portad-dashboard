@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -36,7 +37,7 @@ def load_api(name: str) -> dict:
 def notion_handler(request: httpx.Request) -> httpx.Response:
     """MockTransport route table for the synthetic workspace."""
     path = request.url.path
-    if request.url.host == "files.example.com":
+    if request.url.host == "prod-files-secure.s3.us-west-2.amazonaws.com":
         return httpx.Response(200, content=FIXED_BINARY)
     if path == "/v1/search":
         body = json.loads(request.content or b"{}")
@@ -67,8 +68,20 @@ def make_notion_client(
 
 
 @pytest.fixture
-def notion_client() -> NotionClient:
+def notion_client(monkeypatch: pytest.MonkeyPatch) -> NotionClient:
+    mock_notion_media_dns(monkeypatch)
     return make_notion_client()
+
+
+def mock_notion_media_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    getaddrinfo = socket.getaddrinfo
+
+    def public_media_dns(host: str, port: int, *args, **kwargs):
+        if host == "prod-files-secure.s3.us-west-2.amazonaws.com":
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("8.8.8.8", port))]
+        return getaddrinfo(host, port, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", public_media_dns)
 
 
 def make_manifest() -> Manifest:
