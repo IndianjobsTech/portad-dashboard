@@ -187,7 +187,7 @@ The review is not a formal penetration test or an independent security certifica
 
 ### Final validation results
 
-The following checks were completed against the final remediation changes before commit `967164c`:
+The following results were recorded during the original remediation work and are retained as historical validation evidence.
 
 | Validation | Result |
 |---|---|
@@ -202,7 +202,32 @@ The two skipped Huly tests cover symbolic-link scenarios that could not execute 
 
 The full unit suite reported one third-party Starlette deprecation warning related to `httpx` and `starlette.testclient`.
 
-These results describe local validation performed before commit `967164c`. They do not represent independent maintainer or security-review approval.
+These results are historical validation evidence from the original remediation work. They do not represent independent maintainer or security-review approval.
+
+### Fresh validation — 2026-11-18
+
+The following checks were rerun against the current security remediation branch:
+
+**Branch:** `security/harden-notion-huly-imports`
+
+**Implementation commit:** `8d2c331`
+
+**Documentation commit:** `f0db36d`
+
+| Validation | Command | Result |
+|---|---|---|
+| Notion client tests | `uv run pytest tests/unit/test_notion_client.py` | 19 passed |
+| Huly import tests | `uv run pytest tests/unit/test_huly_import.py` | 7 passed, 2 skipped |
+| Full unit suite | `uv run pytest tests/unit` | 189 passed, 2 skipped |
+| Ruff | `uv run ruff check .` | Passed |
+| Mypy | `uv run mypy` | Passed; no issues in 46 source files |
+| Git diff check | `git diff --check` | Passed |
+
+The two skipped tests cover symbolic-link scenarios that could not execute because the Windows environment did not have symbolic-link creation privileges.
+
+The full unit suite reported one third-party Starlette deprecation warning related to `httpx` and `starlette.testclient`. Mypy also emitted an informational note about an untyped function in `src/portad/cli/main.py:196`; no type-checking errors were reported.
+
+These results confirm the checks passed on the current branch on 2026-11-18. They do not establish independent security approval or eliminate the documented DNS and filesystem race conditions.
 
 
 
@@ -218,7 +243,9 @@ These results describe local validation performed before commit `967164c`. They 
 5. Assign owners and review dates for accepted residual risks.
 6. Confirm the Issue #6 acceptance criteria and record formal sign-off or explicit NO-GO blockers.
 
-The code changes and local validation are committed in `967164c`. The commit has not yet been pushed for team review.
+The security implementation is recorded in commit `8d2c331`. The final security review documentation is recorded in commit `f0db36d`.
+
+Both commits are present on `origin/security/harden-notion-huly-imports`. The local branch and remote tracking branch were verified at the same commit (`f0db36d`) on 2026-11-18.
 
 
 ## 8. Issue #6 Acceptance Assessment
