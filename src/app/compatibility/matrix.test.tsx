@@ -1,41 +1,40 @@
-﻿import React from "react";
+﻿
+import React from "react";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { describe, it, expect, afterEach, vi } from "vitest";
 
 import CompatibilityMatrix from "./matrix";
 
 vi.mock("motion/react", () => {
+  const motionKeys = new Set([
+    "initial",
+    "animate",
+    "exit",
+    "transition",
+    "variants",
+    "whileHover",
+    "whileTap",
+    "whileFocus",
+    "whileDrag",
+    "whileInView",
+    "viewport",
+    "onAnimationStart",
+    "onAnimationComplete",
+    "layout",
+    "layoutId",
+  ]);
+
   const createMotionComponent = (tag: "div" | "section" | "li") => {
-    const MockMotionComponent = ({
+    function MockMotionComponent({
       children,
       ...props
-    }: { children?: React.ReactNode } & Record<string, unknown>) => {
-      const motionKeys = new Set([
-        "initial",
-        "animate",
-        "exit",
-        "transition",
-        "variants",
-        "whileHover",
-        "whileTap",
-        "whileFocus",
-        "whileDrag",
-        "whileInView",
-        "viewport",
-        "onAnimationStart",
-        "onAnimationComplete",
-        "layout",
-        "layoutId",
-      ]);
-
+    }: Record<string, unknown>) {
       const domProps = Object.fromEntries(
         Object.entries(props).filter(([key]) => !motionKeys.has(key)),
       );
 
-      return React.createElement(tag, domProps, children);
-    };
-
-    MockMotionComponent.displayName = `MockMotion(${tag})`;
+      return React.createElement(tag, domProps, children as React.ReactNode);
+    }
 
     return MockMotionComponent;
   };
