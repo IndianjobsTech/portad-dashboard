@@ -25,6 +25,7 @@ from portad.core.checkpoint import CheckpointStore
 from portad.mapping import MappingNotFound, build_plan, load_mapping
 from portad.model import TargetRef, to_rfc3339_utc
 from portad.reporting import render_report_html
+from portad.security import redact
 from portad.storage import (
     MANIFEST_FILE,
     PackageError,
@@ -134,7 +135,7 @@ def inspect(
     try:
         result = adapter.inspect({})
     except NotionError as exc:
-        console.print(f"[red]ERROR[/red] [{exc.code}] {exc}")
+        console.print(f"[red]ERROR[/red] [{exc.code}] {redact(str(exc))}")
         raise typer.Exit(code=EXIT_ERROR) from exc
     _render_provider_inspect(result)
 
@@ -187,7 +188,7 @@ def _adapter_or_exit(name: str, action: str):
     try:
         return create_adapter(name)
     except NotionAuthError as exc:
-        console.print(f"[red]ERROR[/red] {exc}")
+        console.print(f"[red]ERROR[/red] {redact(str(exc))}")
         raise typer.Exit(code=EXIT_ERROR) from exc
 
 
@@ -282,7 +283,7 @@ def export(
             progress=_progress(),
         )
     except (NotionError, AdapterError) as exc:
-        console.print(f"[red]ERROR[/red] [{exc.code}] {exc}")
+        console.print(f"[red]ERROR[/red] [{exc.code}] {redact(str(exc))}")
         console.print(
             f"  checkpoint kept: {store.path} — rerun with --resume to reuse downloads"
         )
@@ -361,7 +362,7 @@ def diff_command(
     try:
         result = diff_packages(Path(package_a), Path(package_b), match=match)
     except (PackageError, ValueError) as exc:
-        console.print(f"[red]ERROR[/red] {exc}")
+        console.print(f"[red]ERROR[/red] {redact(str(exc))}")
         raise typer.Exit(code=EXIT_ERROR) from exc
 
     if as_json:
@@ -408,12 +409,12 @@ def transform(
     try:
         manifest = PackageReader(Path(package)).load_manifest()
     except PackageError as exc:
-        console.print(f"[red]ERROR[/red] {exc}")
+        console.print(f"[red]ERROR[/red] {redact(str(exc))}")
         raise typer.Exit(code=EXIT_ERROR) from exc
     try:
         mapping = load_mapping(manifest.source.provider, target)
     except MappingNotFound as exc:
-        console.print(f"[red]ERROR[/red] {exc}")
+        console.print(f"[red]ERROR[/red] {redact(str(exc))}")
         raise typer.Exit(code=EXIT_ERROR) from exc
 
     loaded = load_entities(Path(package))
@@ -516,7 +517,7 @@ def import_command(
             config={"resume": mode == "resume", "checkpoint": store},
         )
     except (MappingNotFound, PackageError, AdapterError) as exc:
-        console.print(f"[red]ERROR[/red] {exc}")
+        console.print(f"[red]ERROR[/red] {redact(str(exc))}")
         console.print(f"  checkpoint kept: {store.path} — rerun with --resume to reuse files")
         raise typer.Exit(code=EXIT_ERROR) from exc
 
