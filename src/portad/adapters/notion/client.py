@@ -7,18 +7,29 @@
 
 from __future__ import annotations
 
+import ipaddress
+import socket
 import time
 from collections.abc import Iterator
 from typing import Any
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
 from portad.security import redact
 
 DEFAULT_BASE_URL = "https://api.notion.com/v1"
+DOWNLOAD_HOSTS = frozenset(
+    {
+        "prod-files-secure.s3.us-west-2.amazonaws.com",
+        "s3.us-west-2.amazonaws.com",
+        "secure.notion-static.com",
+    }
+)
 NOTION_VERSION = "2022-06-28"
 DEFAULT_PAGE_SIZE = 100
 MAX_ATTEMPTS = 5
+MAX_DOWNLOAD_REDIRECTS = 5
 
 
 class NotionError(Exception):
@@ -190,19 +201,79 @@ class NotionClient:
 
     def download(self, url: str) -> bytes:
         """Fetch a payload URL without the API Authorization header."""
+        current_url = url
+        for redirect_count in range(MAX_DOWNLOAD_REDIRECTS + 1):
+            self._validate_download_url(current_url)
+            try:
+                response = self._client.get(current_url, follow_redirects=False)
+            except httpx.HTTPError as exc:
+                raise NotionError(
+                    f"download failed ({type(exc).__name__})", code="DOWNLOAD", retryable=True
+                ) from exc
+            if response.status_code in (301, 302, 303, 307, 308):
+                location = response.headers.get("Location")
+                if not location or redirect_count == MAX_DOWNLOAD_REDIRECTS:
+                    raise NotionError(
+                        "download failed: invalid or excessive redirects",
+                        code="DOWNLOAD",
+                        retryable=False,
+                    )
+                current_url = urljoin(current_url, location)
+                continue
+            if 300 <= response.status_code < 400:
+                raise NotionError(
+                    f"download failed: HTTP {response.status_code}",
+                    code="DOWNLOAD",
+                    retryable=False,
+                )
+            if response.status_code >= 400:
+                raise NotionError(
+                    f"download failed: HTTP {response.status_code}",
+                    code="DOWNLOAD",
+                    retryable=True,
+                )
+            return response.content
+
+        raise NotionError("download failed: excessive redirects", code="DOWNLOAD")
+
+    @staticmethod
+    def _validate_download_url(url: str) -> None:
         try:
-            response = self._client.get(url, follow_redirects=True)
-        except httpx.HTTPError as exc:
+            parsed = urlsplit(url)
+            hostname = (parsed.hostname or "").rstrip(".").lower()
+            port = parsed.port
+        except ValueError as exc:
+            raise NotionError(
+                "download failed: malformed media URL",
+                code="DOWNLOAD",
+                retryable=False,
+            ) from exc
+        if (
+            parsed.scheme != "https"
+            or hostname not in DOWNLOAD_HOSTS
+            or parsed.username is not None
+            or parsed.password is not None
+            or port not in (None, 443)
+        ):
+            raise NotionError(
+                "download failed: URL is not an allowed Notion media URL",
+                code="DOWNLOAD",
+                retryable=False,
+            )
+        try:
+            addresses = socket.getaddrinfo(hostname, port or 443, type=socket.SOCK_STREAM)
+        except OSError as exc:
             raise NotionError(
                 f"download failed ({type(exc).__name__})", code="DOWNLOAD", retryable=True
             ) from exc
-        if response.status_code >= 400:
+        if not addresses or any(
+            not ipaddress.ip_address(address[4][0]).is_global for address in addresses
+        ):
             raise NotionError(
-                f"download failed: HTTP {response.status_code}",
+                "download failed: media host resolved to a non-public address",
                 code="DOWNLOAD",
-                retryable=True,
+                retryable=False,
             )
-        return response.content
 
     def close(self) -> None:
         self._client.close()
