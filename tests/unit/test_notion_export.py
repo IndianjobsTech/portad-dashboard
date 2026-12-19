@@ -79,11 +79,19 @@ def test_export_structure_and_relations(notion_client: NotionClient, tmp_path: P
     assert by_type == {"tags", "custom:related", "custom:owner"}
     tags = _read(package, "tags.json")
     assert {tag["title"] for tag in tags} == {"Backlog", "Doing"}
-
     database = _read(package, "databases.json")[0]
     assert database["title"] == "Tasks"
     assert len(database["schema"]) == 5  # Risk (rollup) is reported, not modeled
-    assert database["metadata"]["notion:unsupported_properties"] == ["Risk"]
+    assert database["metadata"]["notion:unsupported_properties"]["Risk"] == {
+        "id": "rsk",
+        "type": "rollup",
+        "rollup": None,
+    }
+    assert record["metadata"]["notion:unsupported_properties"]["Risk"] == {
+        "id": "rsk",
+        "type": "rollup",
+        "rollup": None,
+    }
 
 
 def test_attachment_downloaded_and_verified(notion_client: NotionClient, tmp_path: Path) -> None:

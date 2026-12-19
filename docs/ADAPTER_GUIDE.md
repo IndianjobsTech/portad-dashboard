@@ -124,6 +124,15 @@ lists it and `portad export acme` works with no PortaD release required.
    dropping data. Never claim a feature you cannot export.
 6. **Never invent data.** If the provider cannot express something, emit a
    warning and classify it `UNSUPPORTED` — the honesty contract is Spec §13.
+7. **Preserve provider-specific fields.** Map source fields to
+   neutral `custom_fields` types when an equivalent exists. Store provider-specific
+   information that has no neutral equivalent in namespaced `metadata`
+   (Spec §10).
+8. **Report unsupported fields and values.** Do not silently discard source
+   fields or values that the adapter can retrieve. Preserve their original
+   definitions and values in the neutral package where available. Report
+   unsupported target mappings with a clear reason and warning. Never invent
+   missing values. Classify the migration outcome according to Spec §13.
 
 ## 5. Errors
 

@@ -391,12 +391,40 @@ Block content uses a versioned portable format:
 `field_type` vocabulary (v0.1): `text`, `number`, `select`, `multi_select`,
 `checkbox`, `date`, `url`, `email`, `person`, `relation`, `formula`.
 
-- A source field with no equivalent MUST be kept with
-  `metadata["unsupported_reason"]` and reported as `UNSUPPORTED` (§13).
-- `database.schema` MUST contain the owning database's custom fields.
+### 10.1 Provider-specific fields
+
+- Adapters MUST map source fields to a neutral field type when a semantically
+  equivalent type exists.
+- Provider-specific information that has no neutral equivalent MUST be
+  retained in `metadata` using namespaced keys, such as `notion:icon`.
+- Adapters MUST NOT silently discard source fields or values they can retrieve.
+- A source field with no target equivalent MUST be retained in the neutral
+  package where available, with its limitation recorded in
+  `metadata["unsupported_reason"]`, and reported as `UNSUPPORTED` (§13).
+- Unsupported field definitions and their original values MUST be preserved
+  separately from the target mapping decision whenever the source provides
+  those values.
+- If the source provider does not expose a value, the adapter MUST NOT invent
+  one. It MUST record the limitation in warnings or compatibility reporting.
+- Provider-specific metadata MUST NOT contain credentials, access tokens,
+  secrets, or other sensitive authentication material.
+
+### 10.2 Target compatibility
+
+- A source field with no target equivalent MUST be classified as
+  `UNSUPPORTED` (§13), with a clear reason.
+- A fallback value MUST NOT be reported as `PRESERVED` when the original
+  source value cannot be represented.
+- A field that is mapped without meaningful semantic loss MAY be classified
+  as `PRESERVED`.
+- A field whose structure or meaning changes during mapping MUST be
+  classified as `TRANSFORMED`.
+- Unsupported fields MUST produce a warning in the migration readiness
+  report.
+- `database.schema` MUST contain the owning database's custom fields,
+  including fields that the target cannot represent.
 
 ---
-
 ## 11. Permissions
 
 ```json
