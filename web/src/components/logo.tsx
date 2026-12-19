@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 const MARK_RATIO = 560 / 512;
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export function LogoMark({
   width = 40,
@@ -14,7 +15,7 @@ export function LogoMark({
 }) {
   return (
     <Image
-      src="/logo-mark.png"
+      src={`${basePath}/logo-mark.png`}
       alt=""
       width={width}
       height={Math.round(width * MARK_RATIO)}
@@ -39,7 +40,7 @@ export function LogoTile({
   return (
     <span
       className={
-        "grid shrink-0 place-items-center rounded-[26%] bg-white shadow-[0_6px_20px_-8px_rgba(22,104,255,0.55)] ring-1 ring-white/60 " +
+        "grid shrink-0 place-items-center rounded-[26%] bg-white shadow-[0_4px_16px_-4px_rgba(22,104,255,0.35)] ring-1 ring-slate-200/90 dark:shadow-[0_6px_20px_-8px_rgba(22,104,255,0.55)] dark:ring-white/60 " +
         (className ?? "")
       }
       style={{ width: size, height: size }}
@@ -56,7 +57,7 @@ export function Wordmark({ className }: { className?: string }) {
         "text-[17px] font-semibold tracking-tight text-frost-50 " + (className ?? "")
       }
     >
-      Porta<span className="text-gradient-brand">D</span>
+      Porta<span className="text-brand-600 dark:text-brand-400">D</span>
     </span>
   );
 }
