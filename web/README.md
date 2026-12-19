@@ -53,6 +53,45 @@ npm run lint
 npm run build
 ```
 
+
+## Testing
+
+The project uses Vitest for unit tests and Playwright for browser-based end-to-end (E2E) tests.
+
+Run the unit tests:
+
+```bash
+npm test
+```
+
+Run the unit tests in watch mode:
+
+```bash
+npm run test:watch
+```
+
+Install the Playwright Chromium browser for local E2E testing:
+
+```bash
+npx playwright install chromium
+```
+
+Run the E2E tests:
+
+```bash
+npm run test:e2e
+```
+
+Before opening a pull request, run all checks:
+
+```bash
+npm test
+npm run test:e2e
+npm run lint
+npm run build
+```
+
+
 ## Project structure
 
 ```text
@@ -120,6 +159,26 @@ We welcome contributions to the dashboard, docs, UI, and product experience.
 npm run lint
 npm run build
 ```
+
+## Project handbook
+
+The project uses GitHub Issues and pull requests as the source of truth for day-to-day work. Start here:
+
+- [Migration and adapter guide](docs/MIGRATION_AND_ADAPTERS.md) — step-by-step migration process, source/target adapter architecture, and compatibility matrix guide.
+- [Product requirements](docs/PRODUCT_REQUIREMENTS.md) — intended users, requirements, constraints, and open product/API questions.
+- [Project operating system](docs/PROJECT_OPERATING_SYSTEM.md) — planning cadence, work lifecycle, review policy, and team metrics.
+- [Engineering workflow](docs/ENGINEERING_WORKFLOW.md) — local checks, PR checklist, testing strategy, and release readiness.
+- [30-day sprint plan](docs/SPRINT_PLAN_2026-10.md) — proposed priorities from 25 October to 23 November 2026.
+- [Fresher mentoring guide](docs/FRESHER_MENTORING.md) — safe starter tasks, mentor expectations, and review guidance.
+- [Security and data-integrity checklist](docs/SECURITY_AND_DATA_INTEGRITY.md) — dashboard-specific privacy, auth, migration UX, and error-handling checks.
+- [Architecture decision records](docs/ARCHITECTURE_DECISIONS.md) — when and how to record technical decisions.
+- [Weekly review template](docs/WEEKLY_REVIEW_TEMPLATE.md) — demo, quality, blocker, and retrospective template.
+
+These documents are working agreements and planning proposals, not evidence that a feature is implemented. Confirm API contracts and current code before promising backend behavior.
+
+## Organization workflow
+
+See [the shared PortaD organization operating model](docs/ORGANIZATION_OPERATING_MODEL.md) for cross-repository ownership, sprint workflow, review expectations, release gates, and maintainer setup. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SUPPORT.md](SUPPORT.md) for contribution and escalation guidance.
 
 ## Roadmap
 

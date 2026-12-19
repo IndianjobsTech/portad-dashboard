@@ -8,6 +8,12 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     clearMocks: true,
+    exclude: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/portad-dashboard/**",
+      "**/tests/e2e/**",
+    ],
   },
   resolve: {
     alias: {
