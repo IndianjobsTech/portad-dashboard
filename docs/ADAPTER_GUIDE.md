@@ -133,6 +133,11 @@ lists it and `portad export acme` works with no PortaD release required.
    definitions and values in the neutral package where available. Report
    unsupported target mappings with a clear reason and warning. Never invent
    missing values. Classify the migration outcome according to Spec §13.
+   For unsupported database properties, the readiness report SHOULD include
+   a `property_compatibility` entry identifying the database, property name
+   and type, source definition, target provider, `UNSUPPORTED` classification,
+   and reason. Property-level entries MUST remain separate from object-level
+   migration counts.
 
 ## 5. Errors
 

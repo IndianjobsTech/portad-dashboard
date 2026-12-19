@@ -175,3 +175,19 @@ def test_plan_matches_notion_fixture_export(notion_client, tmp_path: Path) -> No
     assert classes["transformed"] == 4
     assert classes["unsupported"] == 5
     assert classes["failed"] == 0
+    report = plan.to_report()
+    assert len(report["property_compatibility"]) == 1
+
+    property_report = report["property_compatibility"][0]
+    assert property_report["property"] == "Risk"
+    assert property_report["property_type"] == "rollup"
+    assert property_report["source"] == "notion"
+    assert property_report["target"] == "huly"
+    assert property_report["classification"] == "unsupported"
+    assert property_report["source_definition"] == {
+        "id": "rsk",
+        "type": "rollup",
+        "rollup": None,
+    }
+    assert "no supported huly equivalent" in property_report["reason"]
+    assert any("Risk" in warning for warning in report["warnings"])

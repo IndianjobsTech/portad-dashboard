@@ -248,6 +248,7 @@ class MigrationPlan:
     outcomes: list[ObjectOutcome] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     issue_fields: dict[str, IssueFields] = field(default_factory=dict)
+    property_compatibility: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def classes(self) -> Counter:
@@ -272,6 +273,7 @@ class MigrationPlan:
             "objects_total": len(self.outcomes),
             "classes": dict(self.classes),
             "by_type": self.by_type(),
+            "property_compatibility": self.property_compatibility,
             "warnings": self.warnings,
         }
 
@@ -297,6 +299,51 @@ def build_plan(
         if message and message not in seen_warnings:
             seen_warnings.add(message)
             plan.warnings.append(message)
+
+    # Report unsupported Notion database properties separately.
+    for database in raws:
+        if mapping.source != "notion" or database.get("type") != "database":
+            continue
+
+        metadata = database.get("metadata")
+        if not isinstance(metadata, dict):
+            continue
+
+        unsupported_properties = metadata.get("notion:unsupported_properties", {})
+        if not isinstance(unsupported_properties, dict):
+            continue
+
+        database_id = str(database.get("id", "?"))
+        database_title = str(database.get("title") or database_id)
+
+        for property_name, definition in sorted(unsupported_properties.items()):
+            property_type = (
+                definition.get("type")
+                if isinstance(definition, dict)
+                else None
+            )
+            reason = (
+                f"Notion property type {property_type!r} "
+                f"has no supported {mapping.target} equivalent"
+            )
+
+            plan.property_compatibility.append(
+                {
+                    "database_id": database_id,
+                    "database_title": database_title,
+                    "property": property_name,
+                    "property_type": property_type,
+                    "source": mapping.source,
+                    "target": mapping.target,
+                    "classification": CompatibilityClass.UNSUPPORTED.value,
+                    "source_definition": definition,
+                    "reason": reason,
+                }
+            )
+            warn(
+                f"{database_title}: {property_name} is unsupported "
+                f"by {mapping.target}"
+            )
 
     for raw in raws:
         entity_type = str(raw.get("type"))

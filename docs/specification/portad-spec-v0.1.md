@@ -503,7 +503,12 @@ Every object-level migration outcome MUST be classified as exactly one of:
 
 - Per object: `compatibility` in transform/import results.
 - Per package: `report.json` — counts per class, per entity type.
-
+- Property-level compatibility: `report.json` MAY include a
+  `property_compatibility` array for unsupported provider-specific database
+  properties. Each entry MUST identify the database, property name and type,
+  source and target providers, classification, original source definition,
+  and reason for the limitation. These entries use the §13 classification
+  vocabulary and are reported separately from object-level counts.
 ### 13.3 Mappings
 
 Mapping rules are declarative and versioned with the package:
