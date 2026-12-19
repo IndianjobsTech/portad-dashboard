@@ -72,7 +72,7 @@ def test_store_reset_starts_over(tmp_path: Path) -> None:
 
 def _counting_client(counter: dict[str, int]):
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "files.example.com":
+        if request.url.host == "prod-files-secure.s3.us-west-2.amazonaws.com":
             counter["downloads"] += 1
             return httpx.Response(200, content=FIXED_BINARY)
         return notion_handler(request)
