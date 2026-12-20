@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import json
+import socket
 
 import httpx
 import pytest
 
-from portad.adapters.notion.client import NotionAuthError, NotionClient, NotionRateLimitError
+from portad.adapters.notion.client import (
+    NotionAuthError,
+    NotionClient,
+    NotionError,
+    NotionRateLimitError,
+)
 from tests.conftest import load_api, make_notion_client
 
 
@@ -128,3 +134,125 @@ def test_stuck_cursor_raises_instead_of_looping() -> None:
     with pytest.raises(Exception) as excinfo:
         list(client.search())
     assert "cursor did not advance" in str(excinfo.value)
+
+
+def test_download_accepts_public_notion_media_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    def public_dns(host: str, port: int, *, type: int) -> list[tuple]:
+        return [(socket.AF_INET, type, 6, "", ("8.8.8.8", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", public_dns)
+    client = make_notion_client(
+        handler=lambda request: httpx.Response(200, content=b"payload")
+    )
+
+    assert (
+        client.download("https://prod-files-secure.s3.us-west-2.amazonaws.com/file")
+        == b"payload"
+    )
+
+
+def test_download_rejects_untrusted_host() -> None:
+    client = make_notion_client(handler=lambda request: httpx.Response(200, content=b"payload"))
+
+    with pytest.raises(NotionError, match="not an allowed Notion media URL"):
+        client.download("https://internal.example.test/file")
+
+
+def test_download_rejects_private_media_host_resolution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def private_dns(host: str, port: int, *, type: int) -> list[tuple]:
+        return [(socket.AF_INET, type, 6, "", ("10.0.0.5", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", private_dns)
+    client = make_notion_client(handler=lambda request: httpx.Response(200, content=b"payload"))
+
+    with pytest.raises(NotionError, match="non-public address"):
+        client.download("https://prod-files-secure.s3.us-west-2.amazonaws.com/file")
+
+
+def test_download_validates_redirect_target(monkeypatch: pytest.MonkeyPatch) -> None:
+    def public_dns(host: str, port: int, *, type: int) -> list[tuple]:
+        return [(socket.AF_INET, type, 6, "", ("8.8.8.8", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", public_dns)
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(302, headers={"Location": "http://127.0.0.1/private"})
+
+    client = make_notion_client(handler=handler)
+    with pytest.raises(NotionError, match="not an allowed Notion media URL"):
+        client.download("https://prod-files-secure.s3.us-west-2.amazonaws.com/file")
+
+    assert len(requests) == 1
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://prod-files-secure.s3.us-west-2.amazonaws.com/file",
+        "https://prod-files-secure.s3.us-west-2.amazonaws.com:8443/file",
+        "https://user:password@prod-files-secure.s3.us-west-2.amazonaws.com/file",
+    ],
+)
+def test_download_rejects_unsafe_url_variants(url: str) -> None:
+    client = make_notion_client(
+        handler=lambda request: httpx.Response(200, content=b"payload")
+    )
+
+    with pytest.raises(NotionError):
+        client.download(url)
+
+
+def test_download_rejects_untrusted_https_redirect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def public_dns(host: str, port: int, *, type: int) -> list[tuple]:
+        return [(socket.AF_INET, type, 6, "", ("8.8.8.8", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", public_dns)
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            302,
+            headers={"Location": "https://internal.example.test/private"},
+        )
+
+    client = make_notion_client(handler=handler)
+
+    with pytest.raises(NotionError, match="not an allowed Notion media URL"):
+        client.download(
+            "https://prod-files-secure.s3.us-west-2.amazonaws.com/file"
+        )
+
+    assert len(requests) == 1
+
+
+def test_download_rejects_excessive_redirects(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def public_dns(host: str, port: int, *, type: int) -> list[tuple]:
+        return [(socket.AF_INET, type, 6, "", ("8.8.8.8", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", public_dns)
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(
+            302,
+            headers={
+                "Location": "https://prod-files-secure.s3.us-west-2.amazonaws.com/file"
+            },
+        )
+
+    client = make_notion_client(handler=handler)
+
+    with pytest.raises(NotionError, match="invalid or excessive redirects"):
+        client.download(
+            "https://prod-files-secure.s3.us-west-2.amazonaws.com/file"
+        )
+
+    assert len(requests) == 6

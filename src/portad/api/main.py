@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from portad.adapters import AdapterInfo, all_adapters
+from portad.api.schemas import CompatibilityMatrixResponse, CompatibilityPair
 
 try:
     __version__ = version("portad")
@@ -56,3 +57,62 @@ def capabilities() -> dict[str, list[AdapterInfo]]:
         key=lambda adapter: adapter.name,
     )
     return {"providers": providers}
+
+
+@app.get(
+    "/api/v1/compatibility",
+    response_model=CompatibilityMatrixResponse,
+)
+def compatibility() -> CompatibilityMatrixResponse:
+    """Return the source-to-target compatibility matrix with fidelity ratings."""
+    pairs = [
+        CompatibilityPair(
+            source="notion",
+            target="huly",
+            status="supported",
+            fidelity="high",
+            supported_entities=["Page", "Database", "DatabaseRecord", "Comment", "Attachment"],
+            details="Direct mapping of Notion pages, databases, and attachments into Huly UIF.",
+        ),
+        CompatibilityPair(
+            source="fixtures",
+            target="huly",
+            status="supported",
+            fidelity="high",
+            supported_entities=["Page", "Database", "DatabaseRecord", "Comment", "Attachment"],
+            details="Synthetic fixtures for automated validation and zero-credential demos.",
+        ),
+        CompatibilityPair(
+            source="trello",
+            target="huly",
+            status="planned",
+            fidelity="planned",
+            supported_entities=["Board", "List", "Card", "Checklist", "Attachment"],
+            details="Planned for milestone v0.3.",
+        ),
+        CompatibilityPair(
+            source="clickup",
+            target="huly",
+            status="planned",
+            fidelity="planned",
+            supported_entities=["Space", "Folder", "List", "Task", "CustomField"],
+            details="Planned for milestone v0.4.",
+        ),
+        CompatibilityPair(
+            source="asana",
+            target="huly",
+            status="planned",
+            fidelity="planned",
+            supported_entities=["Project", "Task", "Section", "Tag"],
+            details="Planned for milestone v0.4.",
+        ),
+        CompatibilityPair(
+            source="notion",
+            target="notion",
+            status="planned",
+            fidelity="planned",
+            supported_entities=["Page", "Database"],
+            details="Round-trip Notion backup and workspace restore (planned).",
+        ),
+    ]
+    return CompatibilityMatrixResponse(matrix=pairs, total_pairs=len(pairs))

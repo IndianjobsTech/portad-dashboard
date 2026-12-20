@@ -14,7 +14,13 @@ from portad.adapters.notion import NotionAdapter
 from portad.core import CheckpointStore
 from portad.storage import PackageWriter, is_package_dir
 from portad.validation import validate_package
-from tests.conftest import FIXED_BINARY, make_manifest, make_notion_client, notion_handler
+from tests.conftest import (
+    FIXED_BINARY,
+    make_manifest,
+    make_notion_client,
+    mock_notion_media_dns,
+    notion_handler,
+)
 
 # --- checkpoint store -------------------------------------------------------
 
@@ -70,7 +76,9 @@ def test_store_reset_starts_over(tmp_path: Path) -> None:
 # --- export resume ----------------------------------------------------------
 
 
-def _counting_client(counter: dict[str, int]):
+def _counting_client(counter: dict[str, int], monkeypatch: pytest.MonkeyPatch):
+    mock_notion_media_dns(monkeypatch)
+
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "prod-files-secure.s3.us-west-2.amazonaws.com":
             counter["downloads"] += 1
@@ -88,7 +96,7 @@ def test_interrupted_export_resumes_without_downloading_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     counter = {"downloads": 0}
-    client = _counting_client(counter)
+    client = _counting_client(counter, monkeypatch)
     package = tmp_path / "out.portad"
     store = _store(tmp_path, package)
     adapter = NotionAdapter(client)
@@ -131,9 +139,11 @@ def test_interrupted_export_resumes_without_downloading_again(
     assert _store(tmp_path, package).complete
 
 
-def test_fresh_export_still_downloads_everything(tmp_path: Path) -> None:
+def test_fresh_export_still_downloads_everything(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     counter = {"downloads": 0}
-    adapter = NotionAdapter(_counting_client(counter))
+    adapter = NotionAdapter(_counting_client(counter, monkeypatch))
     package = tmp_path / "out.portad"
     store = _store(tmp_path, package)
 

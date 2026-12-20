@@ -7,9 +7,7 @@ import Reveal from "@/components/reveal";
 import {
   friendlyAuthError,
   signInEmail,
-  signInPreview,
   signInWithGitHub,
-  signInWithGoogle,
   signOut,
   signUpEmail,
   useAuth,
@@ -20,8 +18,6 @@ import { firebaseEnabled } from "@/lib/firebase";
 const PROVIDER_LABELS: Record<string, string> = {
   password: "Email & password",
   "github.com": "GitHub",
-  "google.com": "Google",
-  preview: "Preview (browser-local)",
 };
 
 function SsoButton({
@@ -42,16 +38,16 @@ function SsoButton({
       disabled={disabled}
       title={firebaseEnabled ? hint : "Firebase isn't configured yet"}
       onClick={onClick}
-      className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-3 text-sm font-medium text-frost-200 transition hover:border-white/25 disabled:cursor-not-allowed disabled:text-frost-500"
+      className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:text-slate-400 dark:border-white/12 dark:bg-white/[0.04] dark:text-frost-200 dark:shadow-none dark:hover:border-white/25 dark:disabled:text-frost-500"
     >
       {label}
       {!firebaseEnabled && (
-        <span className="rounded-full border border-white/12 px-2 py-0.5 text-[10px] uppercase tracking-wider text-frost-600">
+        <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-slate-500 dark:border-white/12 dark:bg-transparent dark:text-frost-600">
           soon
         </span>
       )}
       {busy && (
-        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-frost-600 border-t-frost-200" />
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-400 border-t-slate-700 dark:border-frost-600 dark:border-t-frost-200" />
       )}
     </button>
   );
@@ -61,8 +57,8 @@ function LoadingCard() {
   return (
     <div className="mx-auto w-full max-w-md px-4 py-16">
       <div className="glass flex flex-col items-center gap-4 rounded-3xl p-10">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-brand-400" />
-        <p className="text-sm text-frost-400">Restoring session…</p>
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600 dark:border-white/15 dark:border-t-brand-400" />
+        <p className="text-sm text-slate-600 dark:text-frost-400">Restoring session…</p>
       </div>
     </div>
   );
@@ -72,10 +68,10 @@ function SignInCard() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"email" | "github" | "google" | null>(null);
+  const [busy, setBusy] = useState<"email" | "github" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(kind: "email" | "github" | "google", action: () => Promise<void>) {
+  async function run(kind: "email" | "github", action: () => Promise<void>) {
     setBusy(kind);
     setError(null);
     try {
@@ -89,14 +85,27 @@ function SignInCard() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!email.trim() || !password) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
       setError("Enter an email and password.");
+      return;
+    }
+    if (trimmedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length > 128) {
+      setError("Password must be 128 characters or fewer.");
+      return;
+    }
+    if (mode === "signup" && password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
     void run("email", () =>
       mode === "signin"
-        ? signInEmail(email.trim(), password)
-        : signUpEmail(email.trim(), password),
+        ? signInEmail(trimmedEmail, password)
+        : signUpEmail(trimmedEmail, password),
     );
   }
 
@@ -106,50 +115,65 @@ function SignInCard() {
         <div className="glass relative overflow-hidden rounded-3xl p-8 text-center">
           <div
             aria-hidden
-            className="absolute -left-16 -top-16 h-44 w-44 rounded-full bg-brand-500/20 blur-3xl"
+            className="absolute -left-16 -top-16 h-44 w-44 rounded-full bg-brand-500/10 blur-3xl dark:bg-brand-500/20"
           />
           <div className="relative">
             <span className="mx-auto grid h-14 w-14 place-items-center">
               <LogoTile size={56} />
             </span>
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight text-frost-50">
+            <h1 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900 dark:text-frost-50">
               Sign in to PortaD
             </h1>
-            <p className="mt-2 text-sm leading-6 text-frost-400">
-              Real accounts issue a Firebase ID token you can inspect on the account
-              page — or open a browser-local preview session.
+            <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-frost-400">
+              Sign in with your email and password, create an account, or continue
+              with GitHub. After sign-in, your Firebase ID token is shown on the
+              account page.
             </p>
 
-            <form onSubmit={submit} className="mt-7 space-y-3 text-left">
+            <form onSubmit={submit} noValidate className="mt-7 space-y-3 text-left">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-frost-400">
+                <span className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-frost-400">
                   Email
                 </span>
                 <input
                   type="email"
                   autoComplete="email"
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? "account-form-error" : undefined}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (error) setError(null);
+                  }}
                   placeholder="you@example.com"
-                  className="w-full rounded-2xl border border-white/12 bg-space-950/70 px-4 py-3 text-sm text-frost-100 outline-none transition placeholder:text-frost-600 focus:border-brand-400/60"
+                  className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-500 dark:border-white/12 dark:bg-space-950/70 dark:text-frost-100 dark:placeholder:text-frost-600 dark:shadow-none dark:focus:border-brand-400/60 dark:focus:ring-0"
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-frost-400">
+                <span className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-frost-400">
                   Password
                 </span>
                 <input
                   type="password"
                   autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? "account-form-error" : undefined}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (error) setError(null);
+                  }}
                   placeholder="••••••••"
-                  className="w-full rounded-2xl border border-white/12 bg-space-950/70 px-4 py-3 text-sm text-frost-100 outline-none transition placeholder:text-frost-600 focus:border-brand-400/60"
+                  className="w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs outline-none transition focus:border-brand-500 focus:ring-1 focus:ring-brand-500 dark:border-white/12 dark:bg-space-950/70 dark:text-frost-100 dark:placeholder:text-frost-600 dark:shadow-none dark:focus:border-brand-400/60 dark:focus:ring-0"
                 />
               </label>
 
               {error && (
-                <p className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs leading-5 text-rose-200">
+                <p
+                  id="account-form-error"
+                  role="alert"
+                  className="rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-xs leading-5 text-rose-700 dark:text-rose-200"
+                >
                   {error}
                 </p>
               )}
@@ -157,7 +181,7 @@ function SignInCard() {
               <button
                 type="submit"
                 disabled={busy !== null}
-                className="btn-gradient w-full rounded-2xl px-4 py-3 text-sm font-semibold text-white transition-all disabled:opacity-60"
+                className="btn-primary w-full rounded-xl px-4 py-3 text-sm font-medium disabled:opacity-50"
               >
                 {busy === "email"
                   ? "Working…"
@@ -174,7 +198,7 @@ function SignInCard() {
                   setMode(mode === "signin" ? "signup" : "signin");
                   setError(null);
                 }}
-                className="text-brand-300 transition hover:text-brand-200"
+                className="text-brand-600 font-medium transition hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200"
               >
                 {mode === "signin"
                   ? "New here? Create an account"
@@ -189,24 +213,7 @@ function SignInCard() {
                 busy={busy === "github"}
                 onClick={() => void run("github", signInWithGitHub)}
               />
-              <SsoButton
-                label="Continue with Google"
-                hint="Opens the Google sign-in popup via Firebase"
-                busy={busy === "google"}
-                onClick={() => void run("google", signInWithGoogle)}
-              />
-              <button
-                type="button"
-                onClick={() => signInPreview()}
-                className="w-full rounded-2xl border border-white/10 px-4 py-2.5 text-xs text-frost-500 transition hover:border-white/25 hover:text-frost-300"
-              >
-                Skip — use a preview session
-              </button>
             </div>
-
-            <p className="mt-6 text-xs leading-5 text-frost-600">
-              Preview sessions only exist in this browser and grant no API access.
-            </p>
           </div>
         </div>
       </Reveal>
@@ -215,36 +222,45 @@ function SignInCard() {
 }
 
 function SessionCard({ session }: { session: AuthSession }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [signingOut, setSigningOut] = useState(false);
 
   async function copyToken() {
     if (!session.token) return;
     try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
       await navigator.clipboard.writeText(session.token);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("idle"), 2000);
     } catch {
-      setCopied(false);
+      setCopyState("failed");
+      window.setTimeout(() => setCopyState("idle"), 2500);
+    }
+  }
+
+  async function handleSignOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
     }
   }
 
   const rows: Array<[string, string]> = [
     ["Email", session.email],
-    ["User ID", session.uid ?? "browser-local"],
+    ["User ID", session.uid ?? "—"],
     ["Provider", PROVIDER_LABELS[session.provider] ?? session.provider],
     ["Signed in", new Date(session.since).toLocaleString()],
     [
       "ID token expires",
       session.expiresAt ? new Date(session.expiresAt).toLocaleString() : "—",
     ],
-    [
-      "ID token",
-      session.token ? `${session.token.slice(0, 16)}…` : "not issued (preview)",
-    ],
-    [
-      "API access",
-      session.mode === "firebase" ? "Bearer token on API calls" : "none",
-    ],
+    ["ID token", session.token ? `${session.token.slice(0, 16)}…` : "not issued"],
+    ["API access", "Bearer token on API calls"],
   ];
 
   return (
@@ -254,33 +270,21 @@ function SessionCard({ session }: { session: AuthSession }) {
           <div className="flex items-center gap-4">
             <LogoTile size={52} />
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-semibold tracking-tight text-frost-50">
+              <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900 dark:text-frost-50">
                 {session.email}
               </h1>
-              <p
-                className={
-                  "mt-0.5 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium " +
-                  (session.mode === "firebase"
-                    ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
-                    : "border-amber-400/30 bg-amber-400/10 text-amber-300")
-                }
-              >
-                <span
-                  className={
-                    "h-1.5 w-1.5 rounded-full animate-pulse-dot " +
-                    (session.mode === "firebase" ? "bg-emerald-400" : "bg-amber-400")
-                  }
-                />
-                {session.mode === "firebase" ? "signed in" : "preview session"}
+              <p className="mt-0.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full animate-pulse-dot bg-emerald-500" />
+                signed in
               </p>
             </div>
           </div>
 
-          <dl className="mt-7 space-y-3 rounded-2xl border border-white/10 bg-space-950/50 p-5 text-sm">
+          <dl className="mt-7 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-5 text-sm dark:border-white/10 dark:bg-space-950/50">
             {rows.map(([label, value]) => (
               <div key={label} className="flex justify-between gap-4">
-                <dt className="shrink-0 text-frost-500">{label}</dt>
-                <dd className="truncate font-medium text-frost-100" title={value}>
+                <dt className="shrink-0 text-slate-500 dark:text-frost-500">{label}</dt>
+                <dd className="truncate font-medium text-slate-800 dark:text-frost-100" title={value}>
                   {value}
                 </dd>
               </div>
@@ -291,24 +295,28 @@ function SessionCard({ session }: { session: AuthSession }) {
             <button
               type="button"
               onClick={() => void copyToken()}
-              className="mt-4 w-full rounded-2xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-frost-200 transition hover:border-white/30 hover:text-white"
+              className="mt-4 w-full rounded-2xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 shadow-xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 dark:border-white/12 dark:bg-white/[0.04] dark:text-frost-200 dark:shadow-none dark:hover:border-white/30 dark:hover:text-white"
             >
-              {copied ? "Token copied" : "Copy ID token"}
+              {copyState === "copied"
+                ? "Token copied"
+                : copyState === "failed"
+                  ? "Clipboard unavailable"
+                  : "Copy ID token"}
             </button>
           )}
 
-          <p className="mt-5 text-xs leading-5 text-frost-600">
-            {session.mode === "firebase"
-              ? "This ID token is issued by Firebase and expires automatically; API calls attach it as a Bearer token."
-              : "This session is not a real account — it only exists in this browser and grants no API access."}
+          <p className="mt-5 text-xs leading-5 text-slate-500 dark:text-frost-600">
+            This ID token is issued by Firebase and expires automatically; API calls attach it as a
+            Bearer token.
           </p>
 
           <button
             type="button"
-            onClick={() => void signOut()}
-            className="mt-6 w-full rounded-2xl border border-white/15 px-4 py-3 text-sm font-medium text-frost-300 transition hover:border-white/35 hover:text-white"
+            disabled={signingOut}
+            onClick={() => void handleSignOut()}
+            className="mt-6 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-transparent dark:text-frost-300 dark:shadow-none dark:hover:border-white/35 dark:hover:text-white"
           >
-            Sign out
+            {signingOut ? "Signing out…" : "Sign out"}
           </button>
         </div>
       </Reveal>

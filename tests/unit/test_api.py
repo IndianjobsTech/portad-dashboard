@@ -68,3 +68,28 @@ def test_capabilities_includes_planned_providers():
     assert providers["trello"]["status"] == "planned"
     assert providers["clickup"]["status"] == "planned"
     assert providers["asana"]["status"] == "planned"
+
+
+def test_compatibility_matrix_endpoint():
+    response = client.get("/api/v1/compatibility")
+
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "matrix" in data
+    assert "total_pairs" in data
+    assert data["total_pairs"] == len(data["matrix"])
+    assert data["total_pairs"] > 0
+
+    pairs_by_key = {f"{item['source']}->{item['target']}": item for item in data["matrix"]}
+
+    # Verify Notion -> Huly supported pair
+    assert "notion->huly" in pairs_by_key
+    notion_huly = pairs_by_key["notion->huly"]
+    assert notion_huly["status"] == "supported"
+    assert notion_huly["fidelity"] == "high"
+    assert "Page" in notion_huly["supported_entities"]
+
+    # Verify planned pairs
+    assert "trello->huly" in pairs_by_key
+    assert pairs_by_key["trello->huly"]["status"] == "planned"

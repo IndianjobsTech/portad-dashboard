@@ -575,17 +575,37 @@ class HulyAdapter(TargetAdapterBase):
     def _find_binary(
         attachments_dir: Path, attachment_id: str, filename: str = ""
     ) -> Path | None:
-        """Locate a payload: ``{id}.*`` (built-in convention) first, then the
-        original filename (Spec §2.2 — filenames are preserved in the dir)."""
-        if not attachments_dir.is_dir():
+        """Locate a payload by ID first, then by a safe original filename."""
+        if not attachments_dir.is_dir() or attachments_dir.is_symlink():
             return None
-        matches = sorted(attachments_dir.glob(f"{attachment_id}.*"))
+        root = attachments_dir.resolve(strict=True)
+        expected_root = attachments_dir.parent.resolve(strict=True) / attachments_dir.name
+        if root != expected_root:
+            return None
+        matches = sorted(
+            candidate
+            for candidate in attachments_dir.iterdir()
+            if candidate.name.startswith(f"{attachment_id}.")
+            and not candidate.is_symlink()
+            and candidate.is_file()
+            and candidate.resolve(strict=True).parent == root
+        )
         if matches:
             return matches[0]
-        if filename:
+        if (
+            filename
+            and filename not in {".", ".."}
+            and "/" not in filename
+            and "\\" not in filename
+            and Path(filename).name == filename
+        ):
             candidate = attachments_dir / filename
-            if candidate.is_file():
-                return candidate
+            if (
+                not candidate.is_symlink()
+                and candidate.is_file()
+                and candidate.resolve(strict=True).parent == root
+            ):
+                return candidate.resolve(strict=True)
         return None
 
 

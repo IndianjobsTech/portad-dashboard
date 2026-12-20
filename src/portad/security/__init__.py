@@ -15,8 +15,8 @@ _PATTERNS = [
         r"(?i)\b(token|secret|password|passwd|api[_-]?key|access[_-]?key|authorization)"
         r"\s*[=:]\s*[\"']?[^\s\"',;]+"
     ),
-    # provider token shapes (Notion secret_, Trello key/token pairs are values too)
-    re.compile(r"\bsecret_[A-Za-z0-9]{16,}"),
+    # provider token shapes (Notion secret_/ntn_, Trello key/token pairs are values too)
+    re.compile(r"\b(?:secret|ntn)_[A-Za-z0-9]{16,}"),
 ]
 
 

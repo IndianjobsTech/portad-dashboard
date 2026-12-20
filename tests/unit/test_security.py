@@ -22,6 +22,32 @@ def test_redacts_provider_secret_shape() -> None:
     assert "secret_abcdefghijklmnopqrstuvwxyz012345" not in output
 
 
+def test_redacts_notion_ntn_token_shape() -> None:
+    token = "ntn_1234567890abcdefGHIJKL"
+    output = redact(f"auth failed for {token}")
+    assert token not in output
+    assert "«REDACTED»" in output
+
+
+def test_cli_error_output_redacts_tokens(monkeypatch: object) -> None:
+    from typer.testing import CliRunner
+
+    from portad.adapters.notion import NotionError
+    from portad.cli.main import app
+
+    class _FakeAdapter:
+        def inspect(self, _cfg: dict[str, object]) -> dict[str, object]:
+            raise NotionError("failed with ntn_1234567890abcdefGHIJKL", code="auth_error")
+
+    monkeypatch.setattr(  # type: ignore[attr-defined]
+        "portad.cli.main._adapter_or_exit", lambda *_a, **_kw: _FakeAdapter()
+    )
+    result = CliRunner().invoke(app, ["inspect", "notion"])
+    assert result.exit_code == 1
+    assert "ntn_1234567890abcdefGHIJKL" not in result.output
+    assert "«REDACTED»" in result.output
+
+
 def test_leaves_normal_text_alone() -> None:
     message = "Notion API returned 429 — attempt 3/5, backoff 8 seconds."
     assert redact(message) == message

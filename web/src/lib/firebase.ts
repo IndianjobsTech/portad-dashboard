@@ -13,7 +13,6 @@ export type FirebaseApi = { auth: Auth } & Pick<
   | "signInWithPopup"
   | "signOut"
   | "GithubAuthProvider"
-  | "GoogleAuthProvider"
 >;
 
 const env = {
@@ -60,7 +59,6 @@ export function getFirebaseApi(): Promise<FirebaseApi> | null {
         signInWithPopup: authMod.signInWithPopup,
         signOut: authMod.signOut,
         GithubAuthProvider: authMod.GithubAuthProvider,
-        GoogleAuthProvider: authMod.GoogleAuthProvider,
       };
     })();
   }

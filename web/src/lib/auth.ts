@@ -9,7 +9,7 @@ export type AuthSession = {
   email: string;
   uid: string | null;
   provider: string;
-  mode: "firebase" | "preview";
+  mode: "firebase";
   since: string;
   expiresAt: string | null;
   token: string | null;
@@ -20,8 +20,6 @@ export type AuthState = {
   session: AuthSession | null;
 };
 
-const PREVIEW_KEY = "portad.stub-session";
-
 let state: AuthState = { ready: false, session: null };
 let lastRaw: string | null = null;
 const listeners = new Set<() => void>();
@@ -30,11 +28,10 @@ let started = false;
 let firebaseBound = false;
 let tokenSeq = 0;
 let firebaseSession: AuthSession | null = null;
-let previewSession: AuthSession | null = null;
 
 function emit(): void {
   const ready = !firebaseEnabled || firebaseBound;
-  const session = firebaseSession ?? previewSession;
+  const session = firebaseSession;
   const raw = JSON.stringify({ ready, session });
   if (raw === lastRaw) return;
   lastRaw = raw;
@@ -42,38 +39,11 @@ function emit(): void {
   listeners.forEach((listener) => listener());
 }
 
-function readPreview(): AuthSession | null {
-  if (typeof window === "undefined") return null;
-  const raw = window.localStorage.getItem(PREVIEW_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as { email?: string; since?: string };
-    if (!parsed || typeof parsed.email !== "string") return null;
-    return {
-      email: parsed.email,
-      uid: null,
-      provider: "preview",
-      mode: "preview",
-      since: typeof parsed.since === "string" ? parsed.since : new Date().toISOString(),
-      expiresAt: null,
-      token: null,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function clearPreviewStorage(): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.removeItem(PREVIEW_KEY);
-  previewSession = null;
-}
-
 function provisionalSession(user: User): AuthSession {
   return {
     email: user.email ?? "unknown",
     uid: user.uid,
-    provider: user.providerData[0]?.providerId ?? "password",
+    provider: user.providerData[0]?.providerId ?? "github.com",
     mode: "firebase",
     since: user.metadata.lastSignInTime ?? new Date().toISOString(),
     expiresAt: null,
@@ -100,13 +70,6 @@ function ensureStarted(): void {
   if (started || typeof window === "undefined") return;
   started = true;
 
-  previewSession = readPreview();
-  window.addEventListener("storage", (event) => {
-    if (event.key === null || event.key === PREVIEW_KEY) {
-      previewSession = readPreview();
-      emit();
-    }
-  });
   emit();
 
   if (!firebaseEnabled) return;
@@ -180,42 +143,21 @@ export async function signInEmail(email: string, password: string): Promise<void
   await withApi(({ auth, signInWithEmailAndPassword }) =>
     signInWithEmailAndPassword(auth, email, password),
   );
-  clearPreviewStorage();
 }
 
 export async function signUpEmail(email: string, password: string): Promise<void> {
   await withApi(({ auth, createUserWithEmailAndPassword }) =>
     createUserWithEmailAndPassword(auth, email, password),
   );
-  clearPreviewStorage();
 }
 
 export async function signInWithGitHub(): Promise<void> {
   await withApi(({ auth, signInWithPopup, GithubAuthProvider }) =>
     signInWithPopup(auth, new GithubAuthProvider()),
   );
-  clearPreviewStorage();
-}
-
-export async function signInWithGoogle(): Promise<void> {
-  await withApi(({ auth, signInWithPopup, GoogleAuthProvider }) =>
-    signInWithPopup(auth, new GoogleAuthProvider()),
-  );
-  clearPreviewStorage();
-}
-
-export function signInPreview(): void {
-  const session = {
-    email: "preview@portad.local",
-    since: new Date().toISOString(),
-  };
-  window.localStorage.setItem(PREVIEW_KEY, JSON.stringify(session));
-  previewSession = readPreview();
-  emit();
 }
 
 export async function signOut(): Promise<void> {
-  clearPreviewStorage();
   const apiPromise = getFirebaseApi();
   if (apiPromise) {
     try {
@@ -225,6 +167,7 @@ export async function signOut(): Promise<void> {
       // Firebase may not be reachable; local state is already cleared.
     }
   }
+  firebaseSession = null;
   emit();
 }
 
@@ -276,7 +219,7 @@ export function friendlyAuthError(error: unknown): string {
     case "auth/network-request-failed":
       return "Network error — check your connection and retry.";
     case "firebase-not-configured":
-      return "Firebase isn't configured yet — using preview mode.";
+      return "Firebase isn't configured yet — sign-in is unavailable.";
     default:
       return "Sign-in failed — please try again.";
   }
