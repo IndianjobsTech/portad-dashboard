@@ -135,12 +135,36 @@ def check_references(entities: list[tuple[str, dict[str, Any]]]) -> tuple[int, l
 
     for location, raw in entities:
         entity_type = raw.get("type")
-        resolve(location, "parent_id", raw.get("parent_id"))
+        entity_id = raw.get("id")
+        parent_id = raw.get("parent_id")
+        if parent_id is not None and isinstance(entity_id, str) and parent_id == entity_id:
+            checked += 1
+            issues.append(
+                Issue(
+                    "error",
+                    "SELF_REFERENCE",
+                    f"{location}: parent_id references itself ({entity_id!r})",
+                    location,
+                )
+            )
+        else:
+            resolve(location, "parent_id", parent_id)
         if entity_type == "relation":
             resolve(location, "relation.from", raw.get("from"))
             resolve(location, "relation.to", raw.get("to"))
         if entity_type == "database_record":
             resolve(location, "database_id", raw.get("database_id"))
+        if entity_type == "team":
+            for member_id in raw.get("member_ids") or []:
+                resolve(location, "member_ids[]", member_id)
+        if entity_type == "task":
+            for assignee_id in raw.get("assignee_ids") or []:
+                resolve(location, "assignee_ids[]", assignee_id)
+        if entity_type == "comment":
+            resolve(location, "thread_id", raw.get("thread_id"))
+        if entity_type == "activity":
+            resolve(location, "activity.actor_id", raw.get("actor_id"))
+            resolve(location, "activity.target_id", raw.get("target_id"))
         content = raw.get("content")
         if isinstance(content, dict) and content.get("format") == "portad-richtext":
             for block in content.get("value") or []:

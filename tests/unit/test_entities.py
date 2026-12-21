@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import re
+from datetime import datetime
 
 import pytest
 from pydantic import ValidationError
 
-from portad.model import new_id, parse_entity
+from portad.model import SourceRef, deterministic_id, new_id, parse_entity
 
 _ULID = re.compile(r"[0-9A-HJKMNP-TV-Z]{26}")
 
@@ -136,3 +138,65 @@ def test_comment_requires_parent() -> None:
     data.pop("title")
     with pytest.raises(ValidationError):
         parse_entity(data)
+
+
+def test_deterministic_id_stable_and_scoped() -> None:
+    first = deterministic_id("page", "notion", "src-123")
+    second = deterministic_id("page", "notion", "src-123")
+    different_type = deterministic_id("task", "notion", "src-123")
+    different_source = deterministic_id("page", "notion", "src-456")
+
+    assert first == second
+    assert first.startswith("page_")
+    assert _ULID.fullmatch(first.split("_", 1)[1])
+    assert first != different_type
+    assert first != different_source
+
+
+@pytest.mark.parametrize("bad_source_id", ["", "   "])
+def test_blank_source_id_rejected(bad_source_id: str) -> None:
+    data = _base("page")
+    data["source"] = {"provider": "notion", "source_id": bad_source_id}
+    with pytest.raises(ValidationError, match="source_id"):
+        parse_entity(data)
+
+
+def test_source_provenance_adapter_and_naive_timestamps_normalized_to_utc() -> None:
+    source = SourceRef(
+        provider="notion",
+        source_id="page-1",
+        adapter="notion@0.1.0",
+        exported_at=datetime(2026, 9, 28, 12, 30, 0),
+    )
+    payload = json.loads(source.model_dump_json())
+    assert payload["adapter"] == "notion@0.1.0"
+    assert payload["exported_at"] == "2026-09-28T12:30:00.000Z"
+
+    with pytest.raises(ValidationError, match="adapter"):
+        SourceRef(provider="notion", source_id="page-1", adapter="invalid")
+
+
+def test_entity_naive_timestamps_serialize_as_utc_z() -> None:
+    data = _base("page")
+    data["created_at"] = datetime(2026, 9, 24, 10, 0, 0)
+    data["updated_at"] = datetime(2026, 9, 24, 12, 0, 0)
+    page = parse_entity(data)
+    dumped = json.loads(page.model_dump_json())
+    assert dumped["created_at"] == "2026-09-24T10:00:00.000Z"
+    assert dumped["updated_at"] == "2026-09-24T12:00:00.000Z"
+
+
+def test_bare_custom_relation_and_blank_endpoints_rejected() -> None:
+    data = _base("relation")
+    data.pop("title")
+    data.update({"from": new_id("task"), "to": new_id("project"), "relation_type": "custom:"})
+    with pytest.raises(ValidationError, match="relation_type"):
+        parse_entity(data)
+
+    for field in ("from", "to"):
+        bad = _base("relation")
+        bad.pop("title")
+        bad.update({"from": new_id("task"), "to": new_id("project"), "relation_type": "belongs_to"})
+        bad[field] = "   "
+        with pytest.raises(ValidationError, match="endpoints"):
+            parse_entity(bad)

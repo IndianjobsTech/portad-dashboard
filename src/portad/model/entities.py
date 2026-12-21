@@ -147,6 +147,13 @@ class Relation(PortaDEntity):
     to: str
     relation_type: str
 
+    @field_validator("from_", "to")
+    @classmethod
+    def _non_empty_endpoints(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("relation endpoints must be non-empty entity IDs (Spec §6)")
+        return value
+
     @field_validator("relation_type")
     @classmethod
     def _vocabulary(cls, value: str) -> str:
