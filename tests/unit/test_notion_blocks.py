@@ -62,7 +62,7 @@ def test_image_yields_attachment_descriptor() -> None:
             "image",
             {
                 "type": "file",
-                "file": {"url": "https://files.example.com/x.pdf"},
+                "file": {"url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/x.pdf"},
                 "caption": [{"plain_text": "X"}],
             },
         )

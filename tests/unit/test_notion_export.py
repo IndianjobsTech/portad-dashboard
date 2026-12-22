@@ -70,8 +70,7 @@ def test_export_structure_and_relations(notion_client: NotionClient, tmp_path: P
     assert record["title"] == "Ship export"
     assert record["database_id"].startswith("database_")
     assert any(
-        field["name"] == "Estimate" and field["value"] == 3
-        for field in record["custom_fields"]
+        field["name"] == "Estimate" and field["value"] == 3 for field in record["custom_fields"]
     )
 
     relations = _read(package, "relations.json")
@@ -79,11 +78,28 @@ def test_export_structure_and_relations(notion_client: NotionClient, tmp_path: P
     assert by_type == {"tags", "custom:related", "custom:owner"}
     tags = _read(package, "tags.json")
     assert {tag["title"] for tag in tags} == {"Backlog", "Doing"}
-
     database = _read(package, "databases.json")[0]
     assert database["title"] == "Tasks"
-    assert len(database["schema"]) == 5  # Risk (rollup) is reported, not modeled
-    assert database["metadata"]["notion:unsupported_properties"] == ["Risk"]
+    assert len(database["schema"]) == 6  # Risk is retained as an unsupported field
+    risk_field = next(field for field in database["schema"] if field["name"] == "Risk")
+    assert risk_field["type"] == "unsupported_custom_field"
+    assert risk_field["source_provider"] == "notion"
+    assert risk_field["source_type"] == "rollup"
+    assert risk_field["source_definition"] == {
+        "id": "rsk",
+        "type": "rollup",
+        "rollup": None,
+    }
+    assert database["metadata"]["notion:unsupported_properties"]["Risk"] == {
+        "id": "rsk",
+        "type": "rollup",
+        "rollup": None,
+    }
+    assert record["metadata"]["notion:unsupported_properties"]["Risk"] == {
+        "id": "rsk",
+        "type": "rollup",
+        "rollup": None,
+    }
 
 
 def test_attachment_downloaded_and_verified(notion_client: NotionClient, tmp_path: Path) -> None:

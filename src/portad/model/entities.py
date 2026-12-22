@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import Field, TypeAdapter, field_validator, model_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
 from .base import PortaDEntity
 from .enums import EntityType, is_valid_relation_type
@@ -40,6 +40,16 @@ class CustomField(PortaDEntity):
         "formula",
     ]
     options: list[str] = Field(default_factory=list)
+
+
+class UnsupportedCustomField(BaseModel):
+    """Preserves a source property that has no neutral field mapping."""
+
+    type: Literal["unsupported_custom_field"] = "unsupported_custom_field"
+    name: str
+    source_provider: str
+    source_type: str | None = None
+    source_definition: dict[str, Any]
 
 
 class Workspace(PortaDEntity):
@@ -89,7 +99,7 @@ class Database(PortaDEntity):
     # Serialized as "schema" via alias (BaseModel.schema shadows the builtin name).
     # Required by Spec §5.3 — present even when empty; holds the database's
     # custom fields.
-    schema_: list[CustomField] = Field(alias="schema")
+    schema_: list[CustomField | UnsupportedCustomField] = Field(alias="schema")
 
 
 class DatabaseRecord(PortaDEntity):
@@ -213,6 +223,7 @@ __all__ = [
     "Collection",
     "Comment",
     "CustomField",
+    "UnsupportedCustomField",
     "Database",
     "DatabaseRecord",
     "Document",
