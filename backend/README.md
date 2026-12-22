@@ -6,7 +6,7 @@ FastAPI backend service for the PortaD Dashboard.
 
 - Firebase ID token verification.
 - Authenticated user identity endpoint.
-- Provider metadata integration with PortaD Core.
+- Provider metadata proxy to the PortaD Core API.
 - PostgreSQL database foundation with SQLAlchemy engine and session management.
 - Alembic migrations and initial User, Workspace, and WorkspaceMembership models.
 - Health and readiness endpoints.
@@ -14,14 +14,12 @@ FastAPI backend service for the PortaD Dashboard.
 - Request ID middleware.
 - Standardized API error responses.
 
-Provider metadata is sourced from the authoritative PortaD Core adapter registry.
+Provider metadata is read from the authoritative PortaD Core API (`/api/v1/capabilities`).
 
 ## Prerequisites
 
 - Python 3.14 or later.
 - uv 0.12.24 or compatible.
-- Git.
-- Authorized access to the private PortaD Core repository.
 
 ## Installation
 
@@ -30,12 +28,6 @@ Install dependencies using:
 ```bash
 uv sync
 ```
-
-The `portad` dependency is sourced from the official private repository:
-
-https://github.com/IndianjobsTech/PortaD.git
-
-Git authentication with access to the private repository is required.
 
 ## Configuration
 
@@ -55,6 +47,7 @@ Settings use the `PORTAD_` environment variable prefix.
 | `PORTAD_DATABASE_URL` | PostgreSQL connection URL (for example `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`) |
 | `PORTAD_DATABASE_POOL_SIZE` | Database connection pool size (default `5`) |
 | `PORTAD_DATABASE_MAX_OVERFLOW` | Extra database connections above the pool size (default `10`) |
+| `PORTAD_CORE_API_URL` | PortaD Core API base URL (default `https://portad-production.up.railway.app`) |
 
 Firebase authentication uses Application Default Credentials when an explicit credentials path is not configured.
 
@@ -209,7 +202,7 @@ Implemented locally:
 - CORS middleware.
 - Standardized API error handling.
 - Request ID middleware.
-- Provider metadata integration with PortaD Core.
+- Provider metadata proxy to the PortaD Core API.
 - PostgreSQL database foundation with SQLAlchemy engine, session dependency, connection checks, and clear database errors.
 - Alembic configuration and initial migration for users, workspaces, and workspace memberships.
 - Readiness check verifies the database connection.
@@ -220,5 +213,6 @@ Implemented locally:
 - Live Firebase integration has not yet been verified.
 - Production deployment has not yet been completed.
 - Readiness checks database connectivity only. It does not yet check Firebase or PortaD Core API.
+- `/api/v1/capabilities` depends on the Core API and returns `503` when Core is unreachable.
 - Database tests use SQLite. Full constraint and migration tests against real PostgreSQL are still needed.
 - Workspace/user CRUD endpoints, RBAC, invitations, audit events, package management, provider connections, and hosted migration jobs are future implementation work.
