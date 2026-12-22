@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     firebase_credentials_path: str | None = None
     firebase_credentials_json: str | None = None
 
+    core_api_url: str = "https://portad-production.up.railway.app"
+
     database_url: str | None = None
     database_pool_size: int = 5
     database_max_overflow: int = 10
