@@ -32,6 +32,7 @@ from portad.model import (
     Relation,
     SourceRef,
     Tag,
+    UnsupportedCustomField,
     User,
     Workspace,
     deterministic_id,
@@ -346,13 +347,21 @@ class NotionAdapter(SourceAdapterBase):
         for db in databases:
             created = db.get("created_time") or now
             updated = db.get("last_edited_time") or created
-            fields: list[CustomField] = []
+            fields: list[CustomField | UnsupportedCustomField] = []
             unsupported: dict[str, Any] = {}
 
             for key, definition in (db.get("properties") or {}).items():
                 mapped = schema_field(definition)
                 if mapped is None:
                     unsupported[key] = definition
+                    fields.append(
+                        UnsupportedCustomField(
+                            name=key,
+                            source_provider="notion",
+                            source_type=definition.get("type"),
+                            source_definition=definition,
+                        )
+                    )
                     continue
                 field_type, options = mapped
                 fields.append(

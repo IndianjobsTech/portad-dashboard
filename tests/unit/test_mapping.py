@@ -20,6 +20,7 @@ def test_load_notion_huly_rules() -> None:
     assert mapping.entity_map["database_record"] == "issue"
     assert mapping.status_map["Doing"] == "In Progress"
     assert mapping.default_issue_status == "Backlog"
+    assert mapping.unsupported_property_types == ["rollup", "button"]
     assert "custom:owner" in mapping.assignee_relations
 
 
@@ -158,6 +159,32 @@ def test_report_shape(tmp_path: Path) -> None:
     assert report["by_type"]["tag"]["unsupported"] == 1
     assert report["generated_at"].endswith("Z")
     assert any("labels" in warning for warning in report["warnings"])
+
+
+def test_property_compatibility_requires_target_rule(tmp_path: Path) -> None:
+    database = _base(
+        "database",
+        "database_01K3Z8Q9M4T2W7X0B5N6VJH1YK",
+        metadata={
+            "notion:unsupported_properties": {
+                "Risk": {
+                    "id": "rsk",
+                    "type": "rollup",
+                    "rollup": None,
+                }
+            }
+        },
+    )
+    entities = _package_with(tmp_path / "p.portad", [database])
+
+    mapping = load_mapping("notion", "huly")
+    mapping.rules.pop("unsupported_property_types")
+
+    plan = build_plan(entities, mapping)
+    report = plan.to_report()
+
+    assert report["property_compatibility"] == []
+    assert not any("Risk" in warning for warning in report["warnings"])
 
 
 def test_plan_matches_notion_fixture_export(notion_client, tmp_path: Path) -> None:

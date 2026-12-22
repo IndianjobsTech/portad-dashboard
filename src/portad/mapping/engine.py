@@ -76,12 +76,14 @@ class TargetMapping:
     def default_issue_status(self) -> str:
         return str(self.rules.get("default_issue_status", "Backlog"))
 
+    @property
+    def unsupported_property_types(self) -> list[str]:
+        return self.rules.get("unsupported_property_types") or []
+
 
 def _read_rules(name: str) -> dict[str, Any] | None:
     try:
-        text = (
-            resources.files("portad.mapping").joinpath("rules", name).read_text(encoding="utf-8")
-        )
+        text = resources.files("portad.mapping").joinpath("rules", name).read_text(encoding="utf-8")
     except (FileNotFoundError, ModuleNotFoundError):
         return None
     loaded = yaml.safe_load(text)
@@ -223,9 +225,7 @@ def resolve_issue_fields(
         if name:
             result.assignee = name
             result.assignee_reason = "assignee mapped by full name"
-            warnings.append(
-                "assignees match by full name — users must already exist in Huly"
-            )
+            warnings.append("assignees match by full name — users must already exist in Huly")
         break
 
     result.warnings = warnings
@@ -253,9 +253,12 @@ class MigrationPlan:
     @property
     def classes(self) -> Counter:
         counts = Counter(outcome.compat.value for outcome in self.outcomes)
-        return Counter({name: counts.get(name, 0) for name in (
-            "preserved", "transformed", "unsupported", "failed"
-        )})
+        return Counter(
+            {
+                name: counts.get(name, 0)
+                for name in ("preserved", "transformed", "unsupported", "failed")
+            }
+        )
 
     def by_type(self) -> dict[str, dict[str, int]]:
         grouped: dict[str, Counter] = defaultdict(Counter)
@@ -317,11 +320,10 @@ def build_plan(
         database_title = str(database.get("title") or database_id)
 
         for property_name, definition in sorted(unsupported_properties.items()):
-            property_type = (
-                definition.get("type")
-                if isinstance(definition, dict)
-                else None
-            )
+            property_type = definition.get("type") if isinstance(definition, dict) else None
+            if property_type not in mapping.unsupported_property_types:
+                continue
+
             reason = (
                 f"Notion property type {property_type!r} "
                 f"has no supported {mapping.target} equivalent"
@@ -340,10 +342,7 @@ def build_plan(
                     "reason": reason,
                 }
             )
-            warn(
-                f"{database_title}: {property_name} is unsupported "
-                f"by {mapping.target}"
-            )
+            warn(f"{database_title}: {property_name} is unsupported by {mapping.target}")
 
     for raw in raws:
         entity_type = str(raw.get("type"))
@@ -361,11 +360,13 @@ def build_plan(
             fields = resolve_issue_fields(raw, mapping, users, relations_from)
             plan.issue_fields[entity_id] = fields
             kind = "issue"
-            compat = _worst([
-                fields.status_compat,
-                fields.priority_compat,
-                fields.estimate_compat,
-            ])
+            compat = _worst(
+                [
+                    fields.status_compat,
+                    fields.priority_compat,
+                    fields.estimate_compat,
+                ]
+            )
             reasons.extend(
                 reason
                 for reason in (
