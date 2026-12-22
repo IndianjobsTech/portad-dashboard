@@ -47,8 +47,11 @@ Settings use the `PORTAD_` environment variable prefix.
 | `PORTAD_ENVIRONMENT` | Environment name |
 | `PORTAD_API_V1_PREFIX` | API version prefix |
 | `PORTAD_LOG_LEVEL` | Logging level |
+| `PORTAD_HOST` | Bind host (default `127.0.0.1`; use `0.0.0.0` on Railway) |
+| `PORT` | Bind port (Railway provides this; local default `8000`) |
 | `PORTAD_FIREBASE_PROJECT_ID` | Firebase project ID |
 | `PORTAD_FIREBASE_CREDENTIALS_PATH` | Firebase credentials file path |
+| `PORTAD_FIREBASE_CREDENTIALS_JSON` | Firebase service account JSON string (for hosted deployments) |
 | `PORTAD_DATABASE_URL` | PostgreSQL connection URL (for example `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`) |
 | `PORTAD_DATABASE_POOL_SIZE` | Database connection pool size (default `5`) |
 | `PORTAD_DATABASE_MAX_OVERFLOW` | Extra database connections above the pool size (default `10`) |
