@@ -78,10 +78,13 @@ def test_dangling_parent_is_an_error(tmp_path: Path) -> None:
     root = _package(tmp_path / "p.portad", {"pages.json": [page]}, {"page": 1})
     report = validate_package(root)
     assert not report.ok
-    assert any(
-        issue.code == "UNRESOLVED_REFERENCE" and "parent_id" in issue.message
+    parent_issues = [
+        issue
         for issue in report.errors
-    )
+        if issue.code == "UNRESOLVED_REFERENCE" and "parent_id" in issue.message
+    ]
+    assert len(parent_issues) == 1
+    assert len(report.errors) == 1
 
 
 def test_dangling_relation_ends_are_an_error(tmp_path: Path) -> None:
@@ -177,7 +180,8 @@ def test_self_referential_parent_id_is_an_error(tmp_path: Path) -> None:
     root = _package(tmp_path / "p.portad", {"pages.json": [page]}, {"page": 1})
     report = validate_package(root)
     assert not report.ok
-    assert any(issue.code == "SELF_REFERENCE" for issue in report.errors)
+    assert len(report.errors) == 1
+    assert report.errors[0].code == "SELF_REFERENCE"
 
 
 def test_dangling_relationship_fields_are_errors(tmp_path: Path) -> None:
