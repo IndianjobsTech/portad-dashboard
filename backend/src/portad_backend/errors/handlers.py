@@ -8,6 +8,7 @@ from portad_backend.database import (
     DatabaseConfigurationError,
     DatabaseUnavailableError,
 )
+from portad_backend.health import ReadinessError
 
 
 def _request_id(request: Request) -> str:
@@ -103,6 +104,18 @@ async def database_unavailable_exception_handler(
     )
 
 
+async def readiness_exception_handler(
+    request: Request,
+    exc: ReadinessError,
+) -> JSONResponse:
+    return _error_response(
+        request,
+        503,
+        exc.code,
+        exc.message,
+    )
+
+
 async def database_exception_handler(
     request: Request,
     exc: SQLAlchemyError,
@@ -147,6 +160,10 @@ def register_exception_handlers(app) -> None:
     app.add_exception_handler(
         SQLAlchemyError,
         database_exception_handler,
+    )
+    app.add_exception_handler(
+        ReadinessError,
+        readiness_exception_handler,
     )
     app.add_exception_handler(
         Exception,

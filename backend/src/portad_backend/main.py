@@ -5,6 +5,7 @@ from portad_backend.api.v1.router import api_router
 from portad_backend.config.settings import settings
 from portad_backend.database import check_database_connection
 from portad_backend.errors.handlers import register_exception_handlers
+from portad_backend.health import check_core_api, check_firebase_configuration
 from portad_backend.middleware.request_id import RequestIDMiddleware
 
 app = FastAPI(
@@ -35,13 +36,21 @@ async def health_check():
     return {
         "status": "ok",
         "service": "portad-backend",
+        "version": "0.1.0",
     }
 
 
 @app.get("/readyz", tags=["Health"])
 def readiness_check():
     check_database_connection()
+    check_firebase_configuration()
+    check_core_api()
     return {
         "status": "ready",
         "service": "portad-backend",
+        "checks": {
+            "database": "ok",
+            "firebase": "ok",
+            "core_api": "ok",
+        },
     }
