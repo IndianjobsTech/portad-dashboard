@@ -16,7 +16,7 @@ Done and working:
 - `/compatibility` loads live provider data from the Railway API and has an offline fallback.
 - Railway serves Core API `/healthz` and `/api/v1/capabilities`.
 - Dashboard unit, lint, build, and Playwright checks pass (132 unit tests, 13 E2E tests).
-- Backend has a PostgreSQL/SQLAlchemy engine and session foundation with tests.
+- Backend has a PostgreSQL/SQLAlchemy foundation, Alembic migration, User/Workspace/WorkspaceMembership models, and a database-backed `/readyz` check.
 
 **Main product gap:** The dashboard is still mostly a UI shell. It cannot run or track a real hosted migration yet.
 
@@ -65,14 +65,17 @@ Current state:
 
 - PostgreSQL service exists on Railway.
 - Backend has SQLAlchemy engine, session management, connection checks, and clear database errors (Dashboard issue #109).
-- Backend has no database models or Alembic migrations yet.
-- Backend README lists workspace management, authorization, package management, provider connections, and hosted jobs as future work.
+- Backend has Alembic config and an initial migration for users, workspaces, and workspace memberships.
+- Models include unique Firebase UID, unique active workspace slug, one active personal workspace per user, role checks, and membership uniqueness.
+- `/readyz` checks database connectivity.
+- Backend tests pass against SQLite.
 
 Pending work:
 
-- Add Alembic migrations.
-- Add user, workspace, workspace membership, and role models.
+- Deploy the backend service and run migrations on Railway PostgreSQL.
+- Add workspace/user CRUD endpoints, Firebase-to-user provisioning, RBAC, invitations, and audit events.
 - Add package and job tables with proper ownership and access rules.
+- Add PostgreSQL-backed tests for partial indexes, constraints, and migration behavior.
 
 ### 2.4 Fix CI and deployment automation
 
@@ -127,7 +130,7 @@ Pending work:
 
 ### 3.4 Backend operational readiness
 
-- Add real readiness checks.
+- Extend readiness checks to cover Firebase and Core API.
 - Add structured logs, request ID checks, and error tests for new endpoints.
 - Verify CORS for production and fallback Vercel domains.
 - Add rate limits and upload limits for job creation.

@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="PORTAD_",
         case_sensitive=False,
+        env_file=".env",
     )
 
     app_name: str = "PortaD Backend"

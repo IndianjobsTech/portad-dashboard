@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.13.0",
     "fastapi>=0.168.0",
     "firebase-admin>=6.8.0",
     "portad",

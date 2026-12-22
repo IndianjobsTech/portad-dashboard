@@ -1,5 +1,4 @@
 from fastapi import APIRouter
-
 from portad.adapters import all_adapters
 
 router = APIRouter()
