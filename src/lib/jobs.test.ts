@@ -1,0 +1,117 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { getAuthToken } from "@/lib/auth";
+import { createJob, fetchJobs, JobsApiError } from "@/lib/jobs";
+
+vi.mock("@/lib/auth", () => ({
+  getAuthToken: vi.fn(),
+}));
+
+vi.mock("@/lib/config", () => ({
+  API_URL: "https://api.test",
+}));
+
+const mockedGetAuthToken = vi.mocked(getAuthToken);
+
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("hosted jobs API client", () => {
+  it("rejects when there is no auth token", async () => {
+    mockedGetAuthToken.mockResolvedValue(null);
+
+    await expect(fetchJobs()).rejects.toMatchObject({
+      name: "JobsApiError",
+      statusCode: 401,
+      message: "Sign in to use hosted jobs.",
+    });
+  });
+
+  it("sends the bearer token and returns parsed jobs", async () => {
+    mockedGetAuthToken.mockResolvedValue("token-123");
+    const jobs = [{ id: "job-1", status: "queued" }];
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(jobs), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchJobs()).resolves.toEqual(jobs);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/api/v1/jobs",
+      expect.objectContaining({
+        headers: expect.any(Headers),
+      }),
+    );
+    const headers = fetchMock.mock.calls[0][1].headers as Headers;
+    expect(headers.get("Authorization")).toBe("Bearer token-123");
+  });
+
+  it("uploads a job as multipart form data", async () => {
+    mockedGetAuthToken.mockResolvedValue("token-456");
+    const created = { id: "job-2", status: "queued" };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(created), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const file = new File(["payload"], "sample.portad", {
+      type: "application/octet-stream",
+    });
+
+    await expect(
+      createJob({ source: "notion", target: "huly", file }),
+    ).resolves.toEqual(created);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.test/api/v1/jobs");
+    expect(init.method).toBe("POST");
+    expect(init.body).toBeInstanceOf(FormData);
+    const body = init.body as FormData;
+    expect(body.get("source")).toBe("notion");
+    expect(body.get("target")).toBe("huly");
+    expect(body.get("file")).toBe(file);
+  });
+
+  it("maps backend errors to JobsApiError", async () => {
+    mockedGetAuthToken.mockResolvedValue("token-789");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: {
+                code: "PAYLOAD_TOO_LARGE",
+                message: "Package is too large",
+              },
+            }),
+            {
+              status: 413,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        ),
+      ),
+    );
+
+    const error = await createJob({
+      source: "notion",
+      target: "huly",
+      file: new File(["payload"], "big.portad"),
+    }).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(JobsApiError);
+    expect(error).toMatchObject({
+      statusCode: 413,
+      code: "PAYLOAD_TOO_LARGE",
+      message: "Package is too large",
+    });
+  });
+});

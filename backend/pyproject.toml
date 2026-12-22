@@ -8,10 +8,14 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.13.0",
     "fastapi>=0.168.0",
     "firebase-admin>=6.8.0",
-    "portad",
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.2.0",
     "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0.0",
     "uvicorn[standard]>=0.56.0",
 ]
 
@@ -29,5 +33,3 @@ dev = [
     "ruff>=0.17.7",
 ]
 
-[tool.uv.sources]
-portad = { git = "https://github.com/IndianjobsTech/PortaD.git", rev = "a48a95a83991c444658dedf738cba9d48d665818" }

@@ -14,7 +14,7 @@ This repository contains the dashboard: the marketing site, the migration wizard
 ## Deployment and verification
 
 - Deployment comes from the **`IndianjobsTech/PortaD`** repository. Its `web/` folder deploys to Vercel project `porta-d` at [portad.vishmuka.in](https://portad.vishmuka.in).
-- The Railway project `portad` service `PortaD` deploys from the same `PortaD` repository at [portad-production.up.railway.app](https://portad-production.up.railway.app).
+- The Railway project `portad` service `portad-backend` deploys the dashboard backend from `web/backend` at [portad-backend-production.up.railway.app](https://portad-backend-production.up.railway.app). The Core API service `PortaD` deploys from the repository root at [portad-production.up.railway.app](https://portad-production.up.railway.app).
 - This `portad-dashboard` repository is the backup and the place for new dashboard changes. Sync changes into `PortaD` `web/` to deploy them.
 - Verify deployments with Vercel (`vercel ls porta-d` and a live page check) and Railway (`railway status --project portad --environment production` and `/healthz`). GitHub Pages is not used.
 
@@ -44,10 +44,10 @@ New contributor? See [QUICK_START.md](QUICK_START.md) for setup, environment var
 | Route | What it shows |
 | --- | --- |
 | `/` | Overview, adapter marquee, process, CLI demo, FAQ |
-| `/migrate` | Step-by-step migration wizard shell |
-| `/jobs` | Job list with empty state |
+| `/migrate` | Step-by-step migration wizard with hosted package check |
+| `/jobs` | Signed-in job list with status, progress, and errors |
 | `/compatibility` | Searchable source → target compatibility matrix |
-| `/account` | Session screen (auth wiring pending Firebase web config) |
+| `/account` | Email/password and GitHub sign-in with Firebase |
 
 ## Develop
 
@@ -131,7 +131,7 @@ NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 ```
 
-If these values are unset, sign-in stays disabled on `/account`.
+If these values are unset, sign-in stays disabled on `/account`. `NEXT_PUBLIC_API_URL` defaults to `https://portad-backend-production.up.railway.app`.
 
 ## Authentication
 
