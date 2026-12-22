@@ -36,6 +36,20 @@ def test_cors_allows_production_dashboard_origin():
     )
 
 
+def test_cors_allows_post_for_job_creation():
+    response = client.options(
+        "/api/v1/jobs",
+        headers={
+            "Origin": "https://portad.vishmuka.in",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "POST" in response.headers["access-control-allow-methods"]
+
+
 def test_cors_rejects_unapproved_origin():
     response = client.options(
         "/api/v1/capabilities",
