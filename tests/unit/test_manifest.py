@@ -72,10 +72,39 @@ def test_objects_keys_must_be_entity_types() -> None:
 
 
 def test_negative_counts_rejected() -> None:
-    with pytest.raises(ValidationError, match=">= 0"):
+    with pytest.raises(ValidationError, match="> 0"):
         Manifest(
             version="0.1",
             created_at=datetime(2026, 9, 28, tzinfo=UTC),
             source=ManifestOrigin(provider="notion", adapter="notion@0.1.0"),
             objects={"page": -1},
         )
+
+
+def test_zero_counts_rejected() -> None:
+    with pytest.raises(ValidationError, match="> 0"):
+        Manifest(
+            version="0.1",
+            created_at=datetime(2026, 9, 28, tzinfo=UTC),
+            source=ManifestOrigin(provider="notion", adapter="notion@0.1.0"),
+            objects={"page": 0},
+        )
+
+
+def test_positive_counts_accepted() -> None:
+    manifest = Manifest(
+        version="0.1",
+        created_at=datetime(2026, 9, 28, tzinfo=UTC),
+        source=ManifestOrigin(provider="notion", adapter="notion@0.1.0"),
+        objects={"page": 1},
+    )
+    assert manifest.objects == {"page": 1}
+
+
+def test_omitted_entity_types_are_valid() -> None:
+    manifest = Manifest(
+        version="0.1",
+        created_at=datetime(2026, 9, 28, tzinfo=UTC),
+        source=ManifestOrigin(provider="notion", adapter="notion@0.1.0"),
+    )
+    assert manifest.objects == {}

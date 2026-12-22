@@ -71,8 +71,8 @@ class Manifest(BaseModel):
         for key, count in value.items():
             if key not in known:
                 raise ValueError(f"objects key '{key}' is not a Spec §5.2 entity type")
-            if count < 0:
-                raise ValueError(f"objects['{key}'] must be >= 0")
+            if count <= 0:
+                raise ValueError(f"objects['{key}'] must be > 0")
         return value
 
     @field_validator("spec_compatible")
