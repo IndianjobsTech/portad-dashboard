@@ -169,7 +169,16 @@ uv run alembic current
 uv run alembic downgrade -1
 ```
 
-If `PORTAD_DATABASE_URL` is missing or invalid, the backend returns a clear configuration error. If the database cannot be reached, it returns a `DATABASE_UNAVAILABLE` error without exposing credentials or connection details. Automated tests use a temporary SQLite database to verify engine, session, model, and migration behavior. Run the same checks against a real PostgreSQL database before release.
+If `PORTAD_DATABASE_URL` is missing or invalid, the backend returns a clear configuration error. If the database cannot be reached, it returns a `DATABASE_UNAVAILABLE` error without exposing credentials or connection details. Unit tests use a temporary SQLite database. Integration tests use a dedicated PostgreSQL test database.
+
+Run integration tests against a dedicated PostgreSQL test database:
+
+```bash
+PORTAD_TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@HOST:5432/portad_test" \
+  uv run pytest tests/integration -q
+```
+
+Do not point `PORTAD_TEST_DATABASE_URL` at a production database with real data. The integration suite drops and truncates application tables in that test database and creates a temporary database for migration upgrade/downgrade checks.
 
 ## Testing
 
@@ -214,5 +223,5 @@ Implemented locally:
 - Production deployment has not yet been completed.
 - Readiness checks database connectivity only. It does not yet check Firebase or PortaD Core API.
 - `/api/v1/capabilities` depends on the Core API and returns `503` when Core is unreachable.
-- Database tests use SQLite. Full constraint and migration tests against real PostgreSQL are still needed.
+- Unit tests use SQLite. Integration tests require a dedicated PostgreSQL database; they are skipped when `PORTAD_TEST_DATABASE_URL` is not set.
 - Workspace/user CRUD endpoints, RBAC, invitations, audit events, package management, provider connections, and hosted migration jobs are future implementation work.

@@ -2,7 +2,7 @@
 
 **Date:** 22 December 2026  
 **Repos reviewed:** `IndianjobsTech/portad-dashboard` and `IndianjobsTech/PortaD`  
-**Live checks:** `https://portad.vishmuka.in` and `https://portad-production.up.railway.app`
+**Live checks:** `https://portad.vishmuka.in`, `https://portad-production.up.railway.app`, and `https://portad-backend-production.up.railway.app`
 
 ## 1. Current State
 
@@ -17,6 +17,10 @@ Done and working:
 - Railway serves Core API `/healthz` and `/api/v1/capabilities`.
 - Dashboard unit, lint, build, and Playwright checks pass (132 unit tests, 13 E2E tests).
 - Backend has a PostgreSQL/SQLAlchemy foundation, Alembic migration, User/Workspace/WorkspaceMembership models, and a database-backed `/readyz` check.
+- Backend is deployed on Railway at `https://portad-backend-production.up.railway.app`.
+- Live checks passed: `/healthz`, `/readyz`, `/api/v1/capabilities`, and `/api/v1/me` with a real Firebase token.
+- Railway PostgreSQL migration ran during deploy.
+- PostgreSQL integration tests pass against a dedicated Railway test database (8 tests).
 
 **Main product gap:** The dashboard is still mostly a UI shell. It cannot run or track a real hosted migration yet.
 
@@ -41,23 +45,21 @@ Pending work:
 - Remove the "hosted execution not enabled" copy only after the flow is live.
 - Related items: PortaD Core issues #8 and #9.
 
-### 2.2 Deploy the real dashboard backend to Railway
+### 2.2 Connect the dashboard to the deployed backend
 
 Current state:
 
-- Railway is serving Core API (`service: portad-api`).
-- `/healthz` returns 200.
-- `/api/v1/capabilities` returns 200 with 5 providers.
-- `/readyz` returns 404.
-- `/api/v1/me` returns 404.
+- Railway service `portad-backend` runs from `PortaD` `web/backend`.
+- Firebase credentials and PostgreSQL settings use cross-service references.
+- `/readyz` checks PostgreSQL and returns 200 in production.
+- `/api/v1/me` returned 200 with a real Firebase ID token.
+- `/api/v1/capabilities` proxies the Core API and returns 200.
 
 Pending work:
 
-- Deploy the FastAPI backend in `backend/` to Railway, or run it as a separate Railway service.
-- Set Firebase credentials, database URL, CORS origins, and API environment variables.
-- Verify `/readyz` and `/api/v1/me` in production.
-- Point the dashboard `NEXT_PUBLIC_API_URL` to the deployed backend service.
-- Add dependency checks to `/readyz` for database, Firebase, and Core API.
+- Point the dashboard `NEXT_PUBLIC_API_URL` to the backend service when auth/job features use it.
+- Verify auto-deploy for `portad-backend` on `PortaD` pushes.
+- Extend `/readyz` to check Firebase and Core API also.
 
 ### 2.3 Database and workspace foundation
 
@@ -68,14 +70,14 @@ Current state:
 - Backend has Alembic config and an initial migration for users, workspaces, and workspace memberships.
 - Models include unique Firebase UID, unique active workspace slug, one active personal workspace per user, role checks, and membership uniqueness.
 - `/readyz` checks database connectivity.
-- Backend tests pass against SQLite.
+- Backend unit tests pass against SQLite.
+- Backend integration tests pass against real PostgreSQL (8 tests).
+- Migrations ran on Railway PostgreSQL.
 
 Pending work:
 
-- Deploy the backend service and run migrations on Railway PostgreSQL.
 - Add workspace/user CRUD endpoints, Firebase-to-user provisioning, RBAC, invitations, and audit events.
 - Add package and job tables with proper ownership and access rules.
-- Add PostgreSQL-backed tests for partial indexes, constraints, and migration behavior.
 
 ### 2.4 Fix CI and deployment automation
 
@@ -114,7 +116,7 @@ Pending work:
 
 ### 3.2 Auth and backend session wiring
 
-- Verify `/api/v1/me` with a real Firebase ID token from the dashboard.
+- Call `/api/v1/me` from the dashboard after sign-in and show backend identity.
 - Test real production sign-up and sign-in for both email/password and GitHub.
 - Confirm Firebase email/password and GitHub providers are enabled in the Firebase console.
 - Decide whether email verification and password reset are required for release.
