@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,11 +10,24 @@ from portad_backend.database import check_database_connection
 from portad_backend.errors.handlers import register_exception_handlers
 from portad_backend.health import check_core_api, check_firebase_configuration
 from portad_backend.middleware.request_id import RequestIDMiddleware
+from portad_backend.services.job_runner import JobWorker
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    worker = JobWorker()
+    worker.start()
+    try:
+        yield
+    finally:
+        worker.stop()
+
 
 app = FastAPI(
     title=settings.app_name,
     description="Backend API for the PortaD Dashboard",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -21,7 +37,7 @@ app.add_middleware(
         "https://portad.vishmuka.in",
     ],
     allow_credentials=False,
-    allow_methods=["GET", "OPTIONS"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 

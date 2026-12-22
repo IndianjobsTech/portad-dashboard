@@ -121,7 +121,7 @@ test.describe("Migration wizard", () => {
 
     await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
-  test("keeps hosted migration disabled", async ({ page }) => {
+  test("offers hosted package check with sign-in requirement", async ({ page }) => {
     await page.getByRole("button", { name: /Fixtures demo/ }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
 
@@ -141,11 +141,15 @@ test.describe("Migration wizard", () => {
     ).toBeVisible();
 
     await expect(
-      page.getByRole("button", { name: "Run hosted migration" }),
-    ).toBeDisabled();
+      page.getByRole("button", { name: "Run hosted package check" }),
+    ).toBeEnabled();
 
     await expect(
-      page.getByText(/Hosted execution not enabled yet/),
+      page.getByText(/Hosted package checks are available now/),
+    ).toBeVisible();
+
+    await expect(
+      page.getByText(/Hosted workspace import is not enabled yet/),
     ).toBeVisible();
 
     await expect(

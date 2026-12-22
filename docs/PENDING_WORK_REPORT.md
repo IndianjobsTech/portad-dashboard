@@ -15,14 +15,17 @@ Done and working:
 - `/migrate` checks file type and size and shows local CLI steps.
 - `/compatibility` loads live provider data from the Railway API and has an offline fallback.
 - Railway serves Core API `/healthz` and `/api/v1/capabilities`.
-- Dashboard unit, lint, build, and Playwright checks pass (132 unit tests, 13 E2E tests).
-- Backend has a PostgreSQL/SQLAlchemy foundation, Alembic migration, User/Workspace/WorkspaceMembership models, and a database-backed `/readyz` check.
+- Dashboard unit, lint, and build checks pass (141 unit tests). Playwright specs were updated for the hosted package check flow.
+- Backend has a PostgreSQL/SQLAlchemy foundation, Alembic migrations, User/Workspace/WorkspaceMembership/Job models, and a `/readyz` check for database, Firebase Admin, and Core API.
+- Backend tests: 57 passed, 8 skipped (PostgreSQL integration tests when no test DB URL is set). PortaD core CI is green on `main` (Ruff, mypy, 220 pytest tests).
+- Hosted job API is implemented: `POST /api/v1/jobs`, `GET /api/v1/jobs`, `GET /api/v1/jobs/{id}`. A background worker validates `.portad` packages (ZIP structure, required files, manifest fields, SHA-256 checksums).
+- `/migrate` Step 4 queues a hosted package check for signed-in users; `/jobs` lists real jobs with loading, empty, active, success, failure, and retry states.
 - Backend is deployed on Railway at `https://portad-backend-production.up.railway.app`.
 - Live checks passed: `/healthz`, `/readyz`, `/api/v1/capabilities`, and `/api/v1/me` with a real Firebase token.
 - Railway PostgreSQL migration ran during deploy.
 - PostgreSQL integration tests pass against a dedicated Railway test database (8 tests).
 
-**Main product gap:** The dashboard is still mostly a UI shell. It cannot run or track a real hosted migration yet.
+**Main product gap:** Hosted jobs currently validate packages only. They do not run the full workspace import yet, and cancel/retry/resume are not implemented.
 
 ## 2. P0 — Must Complete Before Hosted Product Works
 
@@ -30,19 +33,15 @@ Done and working:
 
 Current state:
 
-- `/migrate` Step 4 has "Run hosted migration" disabled.
-- `/jobs` shows a static empty state.
-- No job create, list, status, cancel, or retry API exists.
+- `/migrate` Step 4 uploads a package to `POST /api/v1/jobs` for signed-in users.
+- `/jobs` requires sign-in, lists real jobs, shows status/progress/errors, and polls active jobs every 3 seconds.
+- Backend has `jobs` table/migration, create/list/get APIs, and a worker that validates package structure and checksums.
 
-Pending work:
+Still pending:
 
-- Add backend APIs to create, list, inspect, cancel, retry, and resume jobs.
-- Add a background worker that runs the PortaD pipeline.
-- Store job state, checkpoints, progress, errors, and results.
-- Connect `/migrate` Step 4 to the job API.
-- Connect `/jobs` to real job data with loading, empty, active, success, failed, cancelled, and retry states.
-- Add bounded polling or live updates with timeout handling.
-- Remove the "hosted execution not enabled" copy only after the flow is live.
+- Add cancel, retry, and resume APIs and worker actions.
+- Add a worker runner that executes the full PortaD workspace import, with target credentials and checkpoint reconciliation.
+- Add job checkpoints and package retention policy.
 - Related items: PortaD Core issues #8 and #9.
 
 ### 2.2 Connect the dashboard to the deployed backend
@@ -51,15 +50,10 @@ Current state:
 
 - Railway service `portad-backend` runs from `PortaD` `web/backend`.
 - Firebase credentials and PostgreSQL settings use cross-service references.
-- `/readyz` checks PostgreSQL and returns 200 in production.
-- `/api/v1/me` returned 200 with a real Firebase ID token.
-- `/api/v1/capabilities` proxies the Core API and returns 200.
-
-Pending work:
-
-- Point the dashboard `NEXT_PUBLIC_API_URL` to the backend service when auth/job features use it.
-- Verify auto-deploy for `portad-backend` on `PortaD` pushes.
-- Extend `/readyz` to check Firebase and Core API also.
+- Dashboard default `NEXT_PUBLIC_API_URL` and Vercel env point to `https://portad-backend-production.up.railway.app`.
+- `/readyz` checks PostgreSQL, Firebase Admin, and Core API and returns check details.
+- `/api/v1/me` returned 200 with a real Firebase ID token; `/api/v1/capabilities` proxies Core API.
+- Verify backend auto-deploy on `PortaD` pushes again after the jobs merge.
 
 ### 2.3 Database and workspace foundation
 
@@ -83,13 +77,9 @@ Pending work:
 
 Pending work:
 
-- Fix the 3 known failing PortaD core tests and re-run CI on current `main`:
-  - `tests/e2e/test_pilot_reconciliation.py::test_pilot_normal_reconciliation_and_repeat_run`
-  - `tests/e2e/test_pilot_reconciliation.py::test_pilot_interruption_retry_and_resume_reconciliation`
-  - `tests/unit/test_adapter_resilience.py::test_partial_attachment_download_does_not_redownload`
-- Enable and verify Railway auto-deploy from PortaD `main`; manual source redeploy is still needed.
-- Disable GitHub Pages in repository settings since GitHub Pages deployment was removed.
-- Add a smoke check after deploy for Vercel pages and Railway endpoints.
+- PortaD core CI is green on `main`; the 3 reported tests pass locally (220 pytest tests passed). Root Ruff now excludes `web/`.
+- Railway backend auto-deploy from PortaD `main` was verified on the backend readiness merge.
+- Still pending: disable GitHub Pages in repository settings, add a post-deploy smoke check for Vercel pages and Railway endpoints, and re-verify after the jobs merge.
 
 ### 2.5 Reconcile provider catalog
 
@@ -125,15 +115,14 @@ Pending work:
 
 ### 3.3 Jobs page complete states
 
-- Show job ID, source, target, status, timestamps, progress, and errors.
-- Support cancel and retry where safe.
-- Show clear failed and partial states without leaking secrets.
-- Handle API timeout, offline, and unknown states.
+- `/jobs` now shows source, target, package, status, progress, timestamps, message, error, and validation result.
+- Still pending: show job ID, support cancel/retry where safe, and add partial states.
+- Timeout/offline errors are mapped to clear messages; add dedicated tests for polling timeouts if needed.
 
 ### 3.4 Backend operational readiness
 
-- Extend readiness checks to cover Firebase and Core API.
-- Add structured logs, request ID checks, and error tests for new endpoints.
+- `/readyz` now covers database, Firebase Admin, and Core API.
+- Still pending: structured logs, request ID checks, and error tests for new endpoints.
 - Verify CORS for production and fallback Vercel domains.
 - Add rate limits and upload limits for job creation.
 - Add backup and recovery instructions for Postgres.
