@@ -8,6 +8,7 @@ FastAPI backend service for the PortaD Dashboard.
 - Authenticated user identity endpoint.
 - Provider metadata integration with PortaD Core.
 - PostgreSQL database foundation with SQLAlchemy engine and session management.
+- Alembic migrations and initial User, Workspace, and WorkspaceMembership models.
 - Health and readiness endpoints.
 - CORS middleware for approved Dashboard origins.
 - Request ID middleware.
@@ -130,16 +131,49 @@ Successful response:
 }
 ```
 
-These endpoints currently return static health and readiness responses.
+`/healthz` reports process liveness only. `/readyz` runs a database `SELECT 1` check and returns `503` when the database is missing or unreachable.
+
+## Database Schema
+
+The initial migration creates three tables:
+
+- `users`: UUID primary key, unique `firebase_uid`, optional profile fields, status, and timestamps.
+- `workspaces`: UUID primary key, unique active slug, owner link, `personal` or `organization` type, status, and soft-delete timestamp. A partial unique index allows only one active personal workspace per user.
+- `workspace_memberships`: UUID primary key, workspace and user links, role (`owner`, `admin`, `member`, `viewer`), status, and timestamps. A unique constraint blocks duplicate workspace/user membership rows.
 
 ## Local Database Setup
 
-1. Start a local PostgreSQL instance.
-2. Create a database and user for PortaD.
-3. Set `PORTAD_DATABASE_URL` to the connection URL.
-4. Start the backend and confirm the connection with a database check.
+1. Start a local PostgreSQL instance. Example with Docker:
 
-If `PORTAD_DATABASE_URL` is missing or invalid, the backend returns a clear configuration error. If the database cannot be reached, it returns a `DATABASE_UNAVAILABLE` error without exposing credentials or connection details. Automated tests use a temporary SQLite database to verify engine, session, and error behavior.
+```bash
+docker run --name portad-postgres \
+  -e POSTGRES_USER=portad \
+  -e POSTGRES_PASSWORD=portad \
+  -e POSTGRES_DB=portad \
+  -p 5432:5432 \
+  -d postgres:17
+```
+
+2. Copy the safe placeholder template and replace values for your local setup:
+
+```bash
+cp .env.example .env
+```
+
+3. Apply database migrations:
+
+```bash
+uv run alembic upgrade head
+```
+
+4. Check the current migration state or roll back one revision:
+
+```bash
+uv run alembic current
+uv run alembic downgrade -1
+```
+
+If `PORTAD_DATABASE_URL` is missing or invalid, the backend returns a clear configuration error. If the database cannot be reached, it returns a `DATABASE_UNAVAILABLE` error without exposing credentials or connection details. Automated tests use a temporary SQLite database to verify engine, session, model, and migration behavior. Run the same checks against a real PostgreSQL database before release.
 
 ## Testing
 
@@ -174,11 +208,14 @@ Implemented locally:
 - Request ID middleware.
 - Provider metadata integration with PortaD Core.
 - PostgreSQL database foundation with SQLAlchemy engine, session dependency, connection checks, and clear database errors.
+- Alembic configuration and initial migration for users, workspaces, and workspace memberships.
+- Readiness check verifies the database connection.
 
 ## Limitations
 
 - Firebase authentication tests use mocked token verification.
 - Live Firebase integration has not yet been verified.
 - Production deployment has not yet been completed.
-- Health and readiness endpoints do not yet perform external dependency checks.
-- Database models, Alembic migrations, workspace management, authorization, package management, provider connections, and hosted migration jobs are future implementation work. The current database layer provides only the engine and session foundation.
+- Readiness checks database connectivity only. It does not yet check Firebase or PortaD Core API.
+- Database tests use SQLite. Full constraint and migration tests against real PostgreSQL are still needed.
+- Workspace/user CRUD endpoints, RBAC, invitations, audit events, package management, provider connections, and hosted migration jobs are future implementation work.

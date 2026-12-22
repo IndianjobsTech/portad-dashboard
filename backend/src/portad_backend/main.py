@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from portad_backend.api.v1.router import api_router
 from portad_backend.config.settings import settings
+from portad_backend.database import check_database_connection
 from portad_backend.errors.handlers import register_exception_handlers
 from portad_backend.middleware.request_id import RequestIDMiddleware
 
@@ -38,7 +39,8 @@ async def health_check():
 
 
 @app.get("/readyz", tags=["Health"])
-async def readiness_check():
+def readiness_check():
+    check_database_connection()
     return {
         "status": "ready",
         "service": "portad-backend",
