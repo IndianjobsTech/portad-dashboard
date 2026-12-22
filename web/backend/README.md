@@ -7,6 +7,7 @@ FastAPI backend service for the PortaD Dashboard.
 - Firebase ID token verification.
 - Authenticated user identity endpoint.
 - Provider metadata integration with PortaD Core.
+- PostgreSQL database foundation with SQLAlchemy engine and session management.
 - Health and readiness endpoints.
 - CORS middleware for approved Dashboard origins.
 - Request ID middleware.
@@ -47,8 +48,13 @@ Settings use the `PORTAD_` environment variable prefix.
 | `PORTAD_LOG_LEVEL` | Logging level |
 | `PORTAD_FIREBASE_PROJECT_ID` | Firebase project ID |
 | `PORTAD_FIREBASE_CREDENTIALS_PATH` | Firebase credentials file path |
+| `PORTAD_DATABASE_URL` | PostgreSQL connection URL (for example `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`) |
+| `PORTAD_DATABASE_POOL_SIZE` | Database connection pool size (default `5`) |
+| `PORTAD_DATABASE_MAX_OVERFLOW` | Extra database connections above the pool size (default `10`) |
 
 Firebase authentication uses Application Default Credentials when an explicit credentials path is not configured.
+
+Database credentials must be set through environment variables. Do not commit credentials or connection strings to the repository.
 
 If a credentials file path is provided, the Backend uses that service account credential instead.
 
@@ -126,6 +132,15 @@ Successful response:
 
 These endpoints currently return static health and readiness responses.
 
+## Local Database Setup
+
+1. Start a local PostgreSQL instance.
+2. Create a database and user for PortaD.
+3. Set `PORTAD_DATABASE_URL` to the connection URL.
+4. Start the backend and confirm the connection with a database check.
+
+If `PORTAD_DATABASE_URL` is missing or invalid, the backend returns a clear configuration error. If the database cannot be reached, it returns a `DATABASE_UNAVAILABLE` error without exposing credentials or connection details. Automated tests use a temporary SQLite database to verify engine, session, and error behavior.
+
 ## Testing
 
 Run unit tests:
@@ -158,6 +173,7 @@ Implemented locally:
 - Standardized API error handling.
 - Request ID middleware.
 - Provider metadata integration with PortaD Core.
+- PostgreSQL database foundation with SQLAlchemy engine, session dependency, connection checks, and clear database errors.
 
 ## Limitations
 
@@ -165,4 +181,4 @@ Implemented locally:
 - Live Firebase integration has not yet been verified.
 - Production deployment has not yet been completed.
 - Health and readiness endpoints do not yet perform external dependency checks.
-- Workspace management, authorization, package management, provider connections, and hosted migration jobs are future implementation work.
+- Database models, Alembic migrations, workspace management, authorization, package management, provider connections, and hosted migration jobs are future implementation work. The current database layer provides only the engine and session foundation.
