@@ -127,7 +127,7 @@ Successful response:
 }
 ```
 
-`/healthz` reports process liveness only. `/readyz` runs a database `SELECT 1` check and returns `503` when the database is missing or unreachable.
+`/healthz` reports process liveness only. `/readyz` checks database connectivity, Firebase Admin initialization, and the PortaD Core API health endpoint. It returns `503` with a specific error code when a dependency is missing or unreachable.
 
 ## Database Schema
 
@@ -221,7 +221,7 @@ Implemented locally:
 - Firebase authentication tests use mocked token verification.
 - Live Firebase integration has not yet been verified.
 - Production deployment has not yet been completed.
-- Readiness checks database connectivity only. It does not yet check Firebase or PortaD Core API.
+- Readiness checks database connectivity, Firebase Admin initialization, and Core API reachability.
 - `/api/v1/capabilities` depends on the Core API and returns `503` when Core is unreachable.
 - Unit tests use SQLite. Integration tests require a dedicated PostgreSQL database; they are skipped when `PORTAD_TEST_DATABASE_URL` is not set.
 - Workspace/user CRUD endpoints, RBAC, invitations, audit events, package management, provider connections, and hosted migration jobs are future implementation work.
