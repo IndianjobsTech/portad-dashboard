@@ -52,6 +52,9 @@ def create_database_engine(database_url: str | None = None) -> Engine:
             "PORTAD_DATABASE_URL is not a valid database URL."
         ) from exc
 
+    if parsed_url.drivername in {"postgres", "postgresql"}:
+        parsed_url = parsed_url.set(drivername="postgresql+psycopg")
+
     options: dict[str, Any] = {
         "pool_pre_ping": True,
         "pool_recycle": 1800,
