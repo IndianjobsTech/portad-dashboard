@@ -15,5 +15,9 @@ class Settings(BaseSettings):
     firebase_project_id: str | None = None
     firebase_credentials_path: str | None = None
 
+    database_url: str | None = None
+    database_pool_size: int = 5
+    database_max_overflow: int = 10
+
 
 settings = Settings()
