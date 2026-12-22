@@ -41,6 +41,17 @@ def test_invalid_database_url_is_rejected():
         create_database_engine("not a valid url")
 
 
+def test_postgres_urls_use_psycopg_driver():
+    for url in (
+        "postgres://user:pass@localhost:5432/portad",
+        "postgresql://user:pass@localhost:5432/portad",
+        "postgresql+psycopg://user:pass@localhost:5432/portad",
+    ):
+        engine = create_database_engine(url)
+        assert engine.url.drivername == "postgresql+psycopg"
+        engine.dispose()
+
+
 def test_engine_connects_and_runs_query(tmp_path):
     database_url = f"sqlite:///{tmp_path / 'test.db'}"
     engine = create_database_engine(database_url)

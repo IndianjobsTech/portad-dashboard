@@ -1,3 +1,5 @@
+import json
+
 import firebase_admin
 from firebase_admin import auth, credentials
 
@@ -16,7 +18,13 @@ def get_firebase_app():
     else:
         options = None
 
-    if settings.firebase_credentials_path:
+    if settings.firebase_credentials_json:
+        try:
+            certificate = json.loads(settings.firebase_credentials_json)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Firebase credentials JSON is invalid") from exc
+        credential = credentials.Certificate(certificate)
+    elif settings.firebase_credentials_path:
         credential = credentials.Certificate(settings.firebase_credentials_path)
     else:
         credential = credentials.ApplicationDefault()
