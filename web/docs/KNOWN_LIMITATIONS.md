@@ -7,16 +7,19 @@ This document records the current functional boundaries and intentional limitati
   - Rejects unsupported file extensions (only `.portad` and `.zip` are accepted).
   - Rejects empty (`0`-byte) files so empty files cannot advance as valid packages.
   - Displays a size warning above `250 MB` recommending local CLI execution.
+  - Hosted package checks support uploads up to `25 MB`.
   - Requires explicit confirmation before discarding an in-progress migration configuration.
 - **Remaining limitation:**
-  - Validation inspects file metadata (`name` and `size`) client-side only. It does **not** extract archive contents, check inner manifest schemas, or verify SHA-256 digests in the browser.
-  - Authoritative package integrity verification stays in `PortaD` core (`portad verify`) and is tracked under [Core Issue #7](https://github.com/IndianjobsTech/PortaD/issues/7).
+  - Browser validation inspects file metadata (`name` and `size`) only. The backend worker checks archive structure, required files, manifest fields, and SHA-256 checksums, but full schema validation stays in `PortaD` core (`portad verify`) under [Core Issue #7](https://github.com/IndianjobsTech/PortaD/issues/7).
 
 ## 2. Hosted Execution & Job Reconciliation (`/migrate` & `/jobs`)
 - **What is enforced today:**
-  - `Run hosted migration` remains disabled in Step 4, and `/jobs` displays an empty state pointing to `portad jobs list`.
+  - Step 4 uploads the package to `POST /api/v1/jobs` for a signed-in user. The backend stores the job in Postgres and the worker validates package structure and checksums.
+  - `/jobs` requires sign-in, lists the user's recent jobs, shows queued/running/succeeded/failed states, and polls active jobs.
+  - Uploads are limited to `.portad` or `.zip` files and `25 MB`.
 - **Remaining limitation:**
-  - Background execution, server-side retries, throttling recovery, and checkpoint reconciliation are not active in the static dashboard yet. These rely on backend core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).
+  - Hosted workspace import execution is not enabled yet. Jobs only produce a package validation result.
+  - Cancel, retry, resume, throttling recovery, and checkpoint reconciliation are not implemented yet. These rely on backend core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).
 
 ## 3. Authentication (`/account`)
 - **What is enforced today:**

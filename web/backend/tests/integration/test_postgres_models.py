@@ -45,7 +45,7 @@ def pg_engine():
     with engine.begin() as connection:
         connection.execute(
             text(
-                "DROP TABLE IF EXISTS workspace_memberships, workspaces, "
+                "DROP TABLE IF EXISTS jobs, workspace_memberships, workspaces, "
                 "users, alembic_version CASCADE"
             )
         )
@@ -63,7 +63,9 @@ def pg_engine():
 def pg_session(pg_engine):
     with pg_engine.begin() as connection:
         connection.execute(
-            text("TRUNCATE TABLE workspace_memberships, workspaces, users CASCADE")
+            text(
+                "TRUNCATE TABLE jobs, workspace_memberships, workspaces, users CASCADE"
+            )
         )
 
     session_factory = sessionmaker(bind=pg_engine, expire_on_commit=False)
@@ -109,6 +111,7 @@ def test_alembic_upgrade_creates_schema_and_matches_metadata(pg_engine):
         "users",
         "workspaces",
         "workspace_memberships",
+        "jobs",
     } <= tables
 
     with pg_engine.connect() as connection:
@@ -318,13 +321,14 @@ def test_alembic_upgrade_and_downgrade_on_empty_database(monkeypatch):
         command.upgrade(config, "head")
         engine = create_database_engine(temp_url)
         tables = set(inspect(engine).get_table_names())
-        assert {"users", "workspaces", "workspace_memberships"} <= tables
+        assert {"users", "workspaces", "workspace_memberships", "jobs"} <= tables
 
         command.downgrade(config, "base")
         tables_after = set(inspect(engine).get_table_names())
         assert "users" not in tables_after
         assert "workspaces" not in tables_after
         assert "workspace_memberships" not in tables_after
+        assert "jobs" not in tables_after
         engine.dispose()
         reset_database_state()
     finally:

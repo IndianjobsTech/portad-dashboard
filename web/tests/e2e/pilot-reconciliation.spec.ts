@@ -28,10 +28,11 @@ test.describe("Sprint 3 End-to-End Pilot & Reconciliation", () => {
       await expect(preview).toContainText("preview · minimal.portad");
       await page.getByRole("button", { name: "Continue" }).click();
 
-      // Step 4: Verify honest disabled hosted execution & CLI flow
+      // Step 4: Verify hosted package check entry & CLI flow
       await expect(page.getByRole("heading", { name: "Run the migration" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Run hosted migration" })).toBeDisabled();
-      await expect(page.getByText(/Hosted execution not enabled yet/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Run hosted package check" })).toBeEnabled();
+      await expect(page.getByText(/Hosted package checks are available now/)).toBeVisible();
+      await expect(page.getByText(/Hosted workspace import is not enabled yet/)).toBeVisible();
 
       const cliCommands = page.locator('[data-testid="cli-command"]');
       await expect(cliCommands).toHaveCount(3);
@@ -98,17 +99,17 @@ test.describe("Sprint 3 End-to-End Pilot & Reconciliation", () => {
     });
   });
 
-  test.describe("Jobs Honest State", () => {
-    test("displays honest empty state on Jobs page with migration link", async ({
+  test.describe("Jobs Auth Gate", () => {
+    test("asks signed-out visitors to sign in on the Jobs page", async ({
       page,
     }) => {
       await page.goto("/jobs");
 
-      await expect(page.getByRole("heading", { name: "No jobs yet" })).toBeVisible();
-      await expect(page.getByText("portad jobs list")).toBeVisible();
-
-      await page.getByRole("main").getByRole("link", { name: "Start a migration" }).click();
-      await expect(page).toHaveURL(/\/migrate$/);
+      await expect(
+        page.getByRole("heading", { name: "Sign in to see hosted jobs" }),
+      ).toBeVisible();
+      await page.getByRole("main").getByRole("link", { name: "Sign in" }).click();
+      await expect(page).toHaveURL(/\/account$/);
     });
   });
 

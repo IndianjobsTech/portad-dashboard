@@ -50,6 +50,7 @@ async def http_exception_handler(
         403: ("FORBIDDEN", "Access denied"),
         404: ("NOT_FOUND", "Resource not found"),
         405: ("METHOD_NOT_ALLOWED", "Method not allowed"),
+        413: ("PAYLOAD_TOO_LARGE", "Package is too large"),
         429: ("RATE_LIMITED", "Too many requests"),
         503: ("SERVICE_UNAVAILABLE", "Service temporarily unavailable"),
     }

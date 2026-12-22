@@ -8,7 +8,8 @@ FastAPI backend service for the PortaD Dashboard.
 - Authenticated user identity endpoint.
 - Provider metadata proxy to the PortaD Core API.
 - PostgreSQL database foundation with SQLAlchemy engine and session management.
-- Alembic migrations and initial User, Workspace, and WorkspaceMembership models.
+- Alembic migrations for User, Workspace, WorkspaceMembership, and Job models.
+- Hosted job API with authenticated package upload and a background worker for package validation.
 - Health and readiness endpoints.
 - CORS middleware for approved Dashboard origins.
 - Request ID middleware.
@@ -64,7 +65,7 @@ The Backend currently allows browser requests from these origins:
 - `http://localhost:3000`
 - `https://portad.vishmuka.in`
 
-CORS does not allow credentials, permits GET and OPTIONS methods, and allows the Authorization and Content-Type headers for these explicitly configured origins.
+CORS does not allow credentials, permits GET, POST, and OPTIONS methods, and allows the Authorization and Content-Type headers for these explicitly configured origins.
 
 Additional Dashboard origins must be explicitly added to the Backend configuration.
 
@@ -92,6 +93,9 @@ http://127.0.0.1:8000/docs
 | GET | `/readyz` | Readiness check |
 | GET | `/api/v1/me` | Verified Firebase user identity |
 | GET | `/api/v1/capabilities` | Provider metadata from Core |
+| POST | `/api/v1/jobs` | Upload a package to queue a hosted package check |
+| GET | `/api/v1/jobs` | List the signed-in user's recent jobs |
+| GET | `/api/v1/jobs/{job_id}` | Get one job owned by the signed-in user |
 
 The `/api/v1/me` endpoint requires a valid Firebase ID token in the Authorization header:
 
@@ -131,11 +135,16 @@ Successful response:
 
 ## Database Schema
 
-The initial migration creates three tables:
+The migrations create four tables:
 
 - `users`: UUID primary key, unique `firebase_uid`, optional profile fields, status, and timestamps.
 - `workspaces`: UUID primary key, unique active slug, owner link, `personal` or `organization` type, status, and soft-delete timestamp. A partial unique index allows only one active personal workspace per user.
 - `workspace_memberships`: UUID primary key, workspace and user links, role (`owner`, `admin`, `member`, `viewer`), status, and timestamps. A unique constraint blocks duplicate workspace/user membership rows.
+- `jobs`: UUID primary key, workspace and creator links, source, target, package metadata and bytes, status (`queued`, `running`, `succeeded`, `failed`), stage, progress, message, error, result JSON, and timestamps.
+
+The backend worker polls `jobs` every 2 seconds. It currently verifies ZIP structure, required files (`manifest.json`, `workspace.json`, `checksums.json`), manifest fields, and SHA-256 checksums. Hosted workspace import is not enabled yet.
+
+Job uploads require a Firebase ID token. Uploads are limited to 25 MB and `.portad` or `.zip` files. The first job for a user creates a personal workspace and owner membership.
 
 ## Local Database Setup
 
@@ -213,15 +222,14 @@ Implemented locally:
 - Request ID middleware.
 - Provider metadata proxy to the PortaD Core API.
 - PostgreSQL database foundation with SQLAlchemy engine, session dependency, connection checks, and clear database errors.
-- Alembic configuration and initial migration for users, workspaces, and workspace memberships.
-- Readiness check verifies the database connection.
+- Alembic configuration and migrations for users, workspaces, memberships, and jobs.
+- Readiness checks for the database, Firebase Admin, and Core API.
+- Authenticated hosted job API and background package-validation worker.
 
 ## Limitations
 
-- Firebase authentication tests use mocked token verification.
-- Live Firebase integration has not yet been verified.
-- Production deployment has not yet been completed.
+- Firebase authentication tests use mocked token verification; production `/api/v1/me` was verified with a real token.
 - Readiness checks database connectivity, Firebase Admin initialization, and Core API reachability.
 - `/api/v1/capabilities` depends on the Core API and returns `503` when Core is unreachable.
 - Unit tests use SQLite. Integration tests require a dedicated PostgreSQL database; they are skipped when `PORTAD_TEST_DATABASE_URL` is not set.
-- Workspace/user CRUD endpoints, RBAC, invitations, audit events, package management, provider connections, and hosted migration jobs are future implementation work.
+- Hosted jobs currently validate packages only. Workspace import execution, cancel, retry, resume, workspace/user CRUD endpoints, RBAC, invitations, and audit events are future implementation work.

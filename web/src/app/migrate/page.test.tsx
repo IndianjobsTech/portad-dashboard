@@ -379,13 +379,23 @@ describe("Migrate wizard", () => {
   /*  Step 3 — Run the migration                                       */
   /* ═══════════════════════════════════════════════════════════════════ */
   describe("Step 3 — Run the migration", () => {
-    it("shows the Run step and keeps the hosted run button disabled", () => {
+    it("shows the Run step with the hosted package check button enabled", () => {
       advanceToStep(3);
       expect(screen.getByText("Run the migration")).toBeInTheDocument();
       expect(screen.getByText("step 4 / 4")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Run hosted migration" }),
-      ).toBeDisabled();
+        screen.getByRole("button", { name: "Run hosted package check" }),
+      ).toBeEnabled();
+    });
+
+    it("asks the user to sign in when starting a hosted check without a session", async () => {
+      advanceToStep(3);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Run hosted package check" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Sign in to start a hosted package check.",
+      );
     });
 
     it("displays CLI commands on the Run step", () => {
@@ -399,10 +409,10 @@ describe("Migrate wizard", () => {
       ).toBeInTheDocument();
     });
 
-    it("shows the hosted execution warning message", () => {
+    it("shows the hosted package check message", () => {
       advanceToStep(3);
       expect(
-        screen.getByText(/hosted execution not enabled yet/i),
+        screen.getByText(/hosted package checks are available now/i),
       ).toBeInTheDocument();
     });
 
@@ -479,7 +489,7 @@ describe("Migrate wizard", () => {
     it("renders the CLI info description", () => {
       render(<Migrate />);
       expect(
-        screen.getByText(/hosted execution is not enabled yet/i),
+        screen.getByText(/hosted package checks run on the server/i),
       ).toBeInTheDocument();
     });
   });
@@ -519,8 +529,8 @@ describe("Migrate wizard", () => {
       expect(screen.getByText("step 4 / 4")).toBeInTheDocument();
       expect(screen.getByText("Run the migration")).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Run hosted migration" }),
-      ).toBeDisabled();
+        screen.getByRole("button", { name: "Run hosted package check" }),
+      ).toBeEnabled();
       expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
     });
 

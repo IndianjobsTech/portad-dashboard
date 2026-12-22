@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+
+import { createJob, JobsApiError } from "@/lib/jobs";
 
 type Step = 0 | 1 | 2 | 3;
 
@@ -83,6 +86,7 @@ const TREE = [
 ];
 
 const MAX_FILE_SIZE_BYTES = 250 * 1024 * 1024; // 250 MB
+const HOSTED_MAX_BYTES = 25 * 1024 * 1024; // 25 MB
 const ALLOWED_EXTENSIONS = [".portad", ".zip"];
 
 export default function Migrate() {
@@ -99,6 +103,11 @@ export default function Migrate() {
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(
     null,
   );
+  const [hostedBusy, setHostedBusy] = useState(false);
+  const [hostedError, setHostedError] = useState<string | null>(null);
+  const [hostedJobId, setHostedJobId] = useState<string | null>(null);
+  const hostedTooLarge =
+    selectedFile !== null && selectedFile.size > HOSTED_MAX_BYTES;
 
   const hasActiveProgress =
     source !== null || target !== null || selectedFile !== null || step > 0;
@@ -126,7 +135,34 @@ export default function Migrate() {
     setFileWarning(null);
     setStep(0);
     setShowDiscardDialog(false);
+    setHostedBusy(false);
+    setHostedError(null);
+    setHostedJobId(null);
     setStatusAnnouncement("Migration configuration discarded and reset.");
+  };
+
+  const handleRunHostedCheck = async () => {
+    if (!selectedFile || !source || !target || hostedBusy || hostedTooLarge) {
+      return;
+    }
+    setHostedBusy(true);
+    setHostedError(null);
+    setHostedJobId(null);
+    try {
+      const job = await createJob({ source, target, file: selectedFile });
+      setHostedJobId(job.id);
+      setStatusAnnouncement("Hosted package check queued.");
+    } catch (err) {
+      setHostedError(
+        err instanceof JobsApiError && err.statusCode === 401
+          ? "Sign in to start a hosted package check."
+          : err instanceof Error
+            ? err.message
+            : "Could not start hosted package check.",
+      );
+    } finally {
+      setHostedBusy(false);
+    }
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -187,8 +223,9 @@ export default function Migrate() {
         Four steps, zero surprises
       </h1>
       <p className="mt-3 max-w-xl leading-7 text-frost-400">
-        Hosted execution is not enabled yet — each step mirrors the CLI flow it
-        will one day run for you.
+        Hosted package checks run on the server. Full hosted workspace import is
+        not enabled yet — each step mirrors the CLI flow it will one day run for
+        you.
       </p>
 
       {/* Stepper */}
@@ -523,8 +560,10 @@ export default function Migrate() {
                   Run the migration
                 </h2>
                 <p className="mt-1 text-sm text-slate-600 dark:text-frost-500">
-                  Hosted runs are queued for the hosted plane. Until then, the
-                  exact pipeline runs locally:
+                  Hosted package checks are available now. The worker verifies
+                  archive structure, manifest, and SHA-256 checksums. Hosted
+                  workspace import is not enabled yet, so the full pipeline
+                  still runs locally:
                 </p>
                 <div
                   data-testid="cli-terminal"
@@ -547,17 +586,52 @@ export default function Migrate() {
                     ))}
                   </div>
                 </div>
-                <p className="mt-5 flex items-start gap-2 text-sm font-medium text-amber-700 dark:text-amber-300/90">
-                  <span aria-hidden>⚠</span>
-                  Hosted execution not enabled yet — the button below is
-                  intentionally disabled.
+                <p className="mt-5 flex items-start gap-2 text-sm font-medium text-brand-700 dark:text-brand-300">
+                  <span aria-hidden>ℹ</span>
+                  Upload this package for a hosted check. Sign-in is required,
+                  and the jobs page shows the result.
                 </p>
+                {hostedTooLarge && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300"
+                  >
+                    Hosted checks support packages up to 25 MB. Use the local CLI
+                    for larger packages.
+                  </p>
+                )}
+                {hostedError && (
+                  <p
+                    role="alert"
+                    className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-950/30 dark:text-red-300"
+                  >
+                    {hostedError}
+                  </p>
+                )}
+                {hostedJobId && (
+                  <p
+                    role="status"
+                    className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  >
+                    Package check queued.{" "}
+                    <Link href="/jobs" className="underline underline-offset-2">
+                      View job status
+                    </Link>
+                    .
+                  </p>
+                )}
                 <button
                   type="button"
-                  disabled
-                  className="mt-4 w-full cursor-not-allowed rounded-2xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-medium text-slate-400 dark:border-transparent dark:bg-white/8 dark:text-frost-600"
+                  onClick={() => void handleRunHostedCheck()}
+                  disabled={hostedBusy || hostedTooLarge}
+                  className={
+                    "mt-4 w-full rounded-2xl px-4 py-3 text-sm font-medium transition disabled:cursor-not-allowed " +
+                    (hostedBusy || hostedTooLarge
+                      ? "border border-slate-200 bg-slate-100 text-slate-400 dark:border-transparent dark:bg-white/8 dark:text-frost-600"
+                      : "btn-primary")
+                  }
                 >
-                  Run hosted migration
+                  {hostedBusy ? "Uploading package…" : "Run hosted package check"}
                 </button>
               </div>
             )}
