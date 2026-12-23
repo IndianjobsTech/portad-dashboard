@@ -129,7 +129,7 @@ Pending work:
 - `/readyz` now covers database, Firebase Admin, and Core API.
 - Still pending: structured logs, request ID checks, and error tests for new endpoints.
 - Verify CORS for production and fallback Vercel domains.
-- Add rate limits and upload limits for job creation.
+- Upload limits exist (25 MB). Job creation has a per-user rate limit (10 uploads per 10 minutes, configurable).
 - Add backup and recovery instructions for Postgres.
 
 ### 3.5 Controlled pilot and release evidence
