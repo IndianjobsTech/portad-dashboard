@@ -135,6 +135,9 @@ describe("JobsView", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/huly-workspace\.zip/)).toBeInTheDocument();
     expect(mockedDownloadJobArtifact).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Retry job" }),
+    ).toBeInTheDocument();
   });
 
   it("shows an error with retry when the jobs API fails", async () => {
