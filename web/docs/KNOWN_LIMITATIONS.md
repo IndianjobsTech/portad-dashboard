@@ -18,7 +18,7 @@ This document records the current functional boundaries and intentional limitati
   - The worker renders the Huly workspace import files (Unified Import Format) and stores them as a ZIP. The user downloads the ZIP from `/jobs` or `GET /api/v1/jobs/{id}/artifact`.
   - `/jobs` requires sign-in, lists the user's recent jobs, shows queued/running/succeeded/failed states, and polls active jobs.
   - Users can cancel queued or running jobs, retry failed jobs, and resume cancelled jobs. Failed jobs stop after 3 attempts.
-  - Uploads are limited to `.portad` or `.zip` files and `25 MB`.
+  - Uploads are limited to `.portad` or `.zip` files and `25 MB`. Job creation is limited to 10 uploads per 10 minutes for each user by default.
 - **Remaining limitation:**
   - Hosted import renders Huly UIF files for download. It does not connect to a Huly account or push data into Huly. Other targets still run locally.
   - Import resumes from the uploaded package. Object-level checkpoint reconciliation is not persisted in Postgres yet. This relies on core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).

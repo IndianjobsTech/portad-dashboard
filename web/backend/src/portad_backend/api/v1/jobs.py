@@ -1,6 +1,6 @@
 import hashlib
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import (
@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
 
+from portad_backend.config.settings import settings
 from portad_backend.database import get_db
 from portad_backend.models import Job, User
 from portad_backend.security.dependencies import get_current_user
@@ -92,6 +93,31 @@ def _attempts_exhausted() -> HTTPException:
     )
 
 
+def _check_upload_rate(session: Session, user_id: uuid.UUID) -> None:
+    limit = max(settings.job_upload_limit, 1)
+    cutoff = datetime.now(UTC) - timedelta(
+        seconds=max(settings.job_upload_window_seconds, 1)
+    )
+    recent = session.scalars(
+        select(Job.created_at)
+        .where(Job.created_by_user_id == user_id)
+        .order_by(Job.created_at.desc())
+        .limit(limit)
+    ).all()
+    count = 0
+    for created_at in recent:
+        if created_at is None:
+            continue
+        value = created_at if created_at.tzinfo else created_at.replace(tzinfo=UTC)
+        if value >= cutoff:
+            count += 1
+    if count >= limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many uploads. Try again later.",
+        )
+
+
 def _upload_job(
     source: Annotated[str, Form()],
     target: Annotated[str, Form()],
@@ -145,6 +171,7 @@ def create_job(
     )
 
     user, workspace = ensure_user_and_personal_workspace(session, claims)
+    _check_upload_rate(session, user.id)
     job = Job(
         workspace_id=workspace.id,
         created_by_user_id=user.id,

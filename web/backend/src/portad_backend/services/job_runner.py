@@ -278,6 +278,7 @@ def _mark_failure(
         return
     if failed_job.status == "failed" and failed_job.stage == "cancelled":
         return
+    _clear_artifact(failed_job)
     _mark_finished(
         session,
         failed_job,
@@ -493,14 +494,23 @@ def resume_job(
     return _requeue(session, job, message="Resumed after cancellation")
 
 
+def _clear_artifact(job: Job) -> None:
+    job.artifact_name = None
+    job.artifact_size = None
+    job.artifact_sha256 = None
+    job.artifact_data = None
+
+
 def _requeue(session: Session, job: Job, *, message: str) -> Job:
     job.status = "queued"
     job.stage = "queued"
     job.progress = 0
     job.message = message
     job.error = None
+    job.result = None
     job.finished_at = None
     job.attempts_exhausted = False
+    _clear_artifact(job)
     session.commit()
     return job
 
