@@ -223,9 +223,8 @@ export default function Migrate() {
         Four steps, zero surprises
       </h1>
       <p className="mt-3 max-w-xl leading-7 text-frost-400">
-        Hosted package checks run on the server. Full hosted workspace import is
-        not enabled yet — each step mirrors the CLI flow it will one day run for
-        you.
+        Hosted package checks and the Huly workspace import run on the server.
+        Each step mirrors the CLI flow.
       </p>
 
       {/* Stepper */}
@@ -561,9 +560,9 @@ export default function Migrate() {
                 </h2>
                 <p className="mt-1 text-sm text-slate-600 dark:text-frost-500">
                   Hosted package checks are available now. The worker verifies
-                  archive structure, manifest, and SHA-256 checksums. Hosted
-                  workspace import is not enabled yet, so the full pipeline
-                  still runs locally:
+                  archive structure, manifest, and SHA-256 checksums, then
+                  renders the Huly workspace files for download. Other targets
+                  still run locally:
                 </p>
                 <div
                   data-testid="cli-terminal"
@@ -588,8 +587,9 @@ export default function Migrate() {
                 </div>
                 <p className="mt-5 flex items-start gap-2 text-sm font-medium text-brand-700 dark:text-brand-300">
                   <span aria-hidden>ℹ</span>
-                  Upload this package for a hosted check. Sign-in is required,
-                  and the jobs page shows the result.
+                  Upload this package for a hosted check and workspace import.
+                  Sign-in is required, and the jobs page shows the result and a
+                  download link.
                 </p>
                 {hostedTooLarge && (
                   <p
