@@ -126,8 +126,8 @@ describe("hosted jobs API client", () => {
 
     const result = await downloadJobArtifact("job-1");
 
-    expect(result).toBeInstanceOf(Blob);
     expect(result.size).toBeGreaterThan(0);
+    expect(result.type).toBe("application/zip");
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.test/api/v1/jobs/job-1/artifact",
       expect.objectContaining({ cache: "no-store" }),
