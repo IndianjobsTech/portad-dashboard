@@ -5,6 +5,10 @@
 source: notion
 target: huly
 
+# Notion property types that Huly cannot currently represent.
+unsupported_property_types:
+  - rollup
+  - button
 # Neutral entity type -> Huly target kind.
 entity_map:
   workspace: workspace
@@ -45,7 +49,8 @@ priority_map:
   Urgent: Urgent
 
 # Numeric source values are treated as hours (Huly estimation unit).
-estimate_property_names: [Estimate, estimate, "Estimate (h)", "Estimate (hours)"]
+estimate_property_names:
+  [Estimate, estimate, "Estimate (h)", "Estimate (hours)"]
 
 # portad relation types (core or custom: slugs) that carry an assignee.
 assignee_relations: [assigned_to, "custom:owner", "custom:assignee"]

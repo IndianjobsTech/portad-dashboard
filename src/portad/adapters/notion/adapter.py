@@ -32,6 +32,7 @@ from portad.model import (
     Relation,
     SourceRef,
     Tag,
+    UnsupportedCustomField,
     User,
     Workspace,
     deterministic_id,
@@ -346,13 +347,21 @@ class NotionAdapter(SourceAdapterBase):
         for db in databases:
             created = db.get("created_time") or now
             updated = db.get("last_edited_time") or created
-            fields: list[CustomField] = []
-            unsupported: list[str] = []
+            fields: list[CustomField | UnsupportedCustomField] = []
+            unsupported: dict[str, Any] = {}
 
             for key, definition in (db.get("properties") or {}).items():
                 mapped = schema_field(definition)
                 if mapped is None:
-                    unsupported.append(key)
+                    unsupported[key] = definition
+                    fields.append(
+                        UnsupportedCustomField(
+                            name=key,
+                            source_provider="notion",
+                            source_type=definition.get("type"),
+                            source_definition=definition,
+                        )
+                    )
                     continue
                 field_type, options = mapped
                 fields.append(
@@ -393,7 +402,7 @@ class NotionAdapter(SourceAdapterBase):
 
             metadata: dict[str, Any] = {}
             if unsupported:
-                metadata["notion:unsupported_properties"] = sorted(unsupported)
+                metadata["notion:unsupported_properties"] = unsupported
 
             db_entities.append(
                 Database(
@@ -440,6 +449,7 @@ class NotionAdapter(SourceAdapterBase):
         title = title_from_properties(page.get("properties") or {})
 
         custom_fields: list[dict[str, Any]] = []
+        unsupported_properties: dict[str, Any] = {}
         for key, prop in (page.get("properties") or {}).items():
             conversion = record_property(
                 key,
@@ -451,6 +461,7 @@ class NotionAdapter(SourceAdapterBase):
             )
             if conversion["unsupported"]:
                 warn(f"unsupported property type: {prop.get('type')}")
+                unsupported_properties[key] = prop
             if conversion["field"]:
                 custom_fields.append(conversion["field"])
             for rel in conversion["relations"]:
@@ -538,6 +549,10 @@ class NotionAdapter(SourceAdapterBase):
                     created_at=created,
                     updated_at=updated,
                     source=source,
+                    metadata=(
+                        {"notion:unsupported_properties": unsupported_properties}
+                        if unsupported_properties else {}
+                    ),
                 )
             )
         else:
@@ -551,6 +566,10 @@ class NotionAdapter(SourceAdapterBase):
                     created_at=created,
                     updated_at=updated,
                     source=source,
+                    metadata=(
+                        {"notion:unsupported_properties": unsupported_properties}
+                        if unsupported_properties else {}
+                    ),
                 )
             )
 

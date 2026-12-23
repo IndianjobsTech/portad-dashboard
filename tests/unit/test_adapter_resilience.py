@@ -170,7 +170,7 @@ def test_partial_attachment_download_does_not_redownload(tmp_path: Path) -> None
     download_calls = {"count": 0}
 
     def counting_handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "files.example.com":
+        if request.url.host == "prod-files-secure.s3.us-west-2.amazonaws.com":
             download_calls["count"] += 1
             return httpx.Response(200, content=FIXED_BINARY)
         return notion_handler(request)

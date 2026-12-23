@@ -7,16 +7,21 @@ This document records the current functional boundaries and intentional limitati
   - Rejects unsupported file extensions (only `.portad` and `.zip` are accepted).
   - Rejects empty (`0`-byte) files so empty files cannot advance as valid packages.
   - Displays a size warning above `250 MB` recommending local CLI execution.
+  - Hosted package checks support uploads up to `25 MB`.
   - Requires explicit confirmation before discarding an in-progress migration configuration.
 - **Remaining limitation:**
-  - Validation inspects file metadata (`name` and `size`) client-side only. It does **not** extract archive contents, check inner manifest schemas, or verify SHA-256 digests in the browser.
-  - Authoritative package integrity verification stays in `PortaD` core (`portad verify`) and is tracked under [Core Issue #7](https://github.com/IndianjobsTech/PortaD/issues/7).
+  - Browser validation inspects file metadata (`name` and `size`) only. The backend worker checks archive structure, required files, manifest fields, and SHA-256 checksums, but full schema validation stays in `PortaD` core (`portad verify`) under [Core Issue #7](https://github.com/IndianjobsTech/PortaD/issues/7).
 
 ## 2. Hosted Execution & Job Reconciliation (`/migrate` & `/jobs`)
 - **What is enforced today:**
-  - `Run hosted migration` remains disabled in Step 4, and `/jobs` displays an empty state pointing to `portad jobs list`.
+  - Step 4 uploads the package to `POST /api/v1/jobs` for a signed-in user. The backend stores the job in Postgres and the worker validates package structure, manifest, and checksums with PortaD Core.
+  - The worker renders the Huly workspace import files (Unified Import Format) and stores them as a ZIP. The user downloads the ZIP from `/jobs` or `GET /api/v1/jobs/{id}/artifact`.
+  - `/jobs` requires sign-in, lists the user's recent jobs, shows queued/running/succeeded/failed states, and polls active jobs.
+  - Users can cancel queued or running jobs, retry failed jobs, and resume cancelled jobs. Failed jobs stop after 3 attempts.
+  - Uploads are limited to `.portad` or `.zip` files and `25 MB`. Job creation is limited to 10 uploads per 10 minutes for each user by default.
 - **Remaining limitation:**
-  - Background execution, server-side retries, throttling recovery, and checkpoint reconciliation are not active in the static dashboard yet. These rely on backend core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).
+  - Hosted import renders Huly UIF files for download. It does not connect to a Huly account or push data into Huly. Other targets still run locally.
+  - Import resumes from the uploaded package. Object-level checkpoint reconciliation is not persisted in Postgres yet. This relies on core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).
 
 ## 3. Authentication (`/account`)
 - **What is enforced today:**

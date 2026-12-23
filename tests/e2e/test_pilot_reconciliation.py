@@ -143,7 +143,7 @@ def _pilot_blocks(block_id: str) -> dict:
                     "has_children": False,
                     "file": {
                         "type": "file",
-                        "file": {"url": "https://files.example.com/pilot-spec.pdf"},
+                        "file": {"url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/pilot-spec.pdf"},
                         "name": "pilot-spec.pdf",
                     },
                 },
@@ -165,7 +165,7 @@ def _make_pilot_client(
     attempts = {"search": 0, "file": 0}
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == "files.example.com":
+        if request.url.host == "prod-files-secure.s3.us-west-2.amazonaws.com":
             attempts["file"] += 1
             return httpx.Response(200, content=PILOT_BINARY)
         if request.url.path == "/v1/search":
