@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     JSON,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -29,6 +30,10 @@ if TYPE_CHECKING:
 class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
+        CheckConstraint(
+            "attempts >= 0 AND attempts <= 3",
+            name="attempts_range",
+        ),
         CheckConstraint(
             "status IN ('queued', 'running', 'succeeded', 'failed')",
             name="status_allowed",
@@ -108,6 +113,18 @@ class Job(Base):
     started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
+    )
+    attempts_exhausted: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+    attempts: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
     )
     finished_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
