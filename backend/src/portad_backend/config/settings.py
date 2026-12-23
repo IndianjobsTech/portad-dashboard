@@ -23,5 +23,8 @@ class Settings(BaseSettings):
     database_pool_size: int = 5
     database_max_overflow: int = 10
 
+    job_upload_limit: int = 10
+    job_upload_window_seconds: int = 600
+
 
 settings = Settings()
