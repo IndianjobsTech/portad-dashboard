@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import JobsView from "./jobs-view";
 import { useAuth } from "@/lib/auth";
-import { fetchJobs, type Job } from "@/lib/jobs";
+import {
+  cancelJob,
+  fetchJobs,
+  resumeJob,
+  retryJob,
+  type Job,
+} from "@/lib/jobs";
 
 vi.mock("@/lib/auth", () => ({
   useAuth: vi.fn(),
@@ -12,6 +18,9 @@ vi.mock("@/lib/auth", () => ({
 
 vi.mock("@/lib/jobs", () => ({
   fetchJobs: vi.fn(),
+  cancelJob: vi.fn(),
+  retryJob: vi.fn(),
+  resumeJob: vi.fn(),
 }));
 
 vi.mock("@/components/reveal", () => ({
@@ -20,6 +29,9 @@ vi.mock("@/components/reveal", () => ({
 
 const mockedUseAuth = vi.mocked(useAuth);
 const mockedFetchJobs = vi.mocked(fetchJobs);
+const mockedCancelJob = vi.mocked(cancelJob);
+const mockedRetryJob = vi.mocked(retryJob);
+const mockedResumeJob = vi.mocked(resumeJob);
 
 const session = {
   email: "job@example.com",
@@ -45,6 +57,8 @@ const job: Job = {
   progress: 100,
   message: "Package verified. Hosted import execution is not enabled yet.",
   error: null,
+  attempts: 1,
+  attempts_exhausted: false,
   result: {
     format: "portad",
     version: "0.1",
@@ -116,5 +130,79 @@ describe("JobsView", () => {
       await screen.findByRole("heading", { name: "No jobs yet" }),
     ).toBeInTheDocument();
     expect(mockedFetchJobs).toHaveBeenCalledTimes(2);
+  });
+
+  it("cancels a queued job", async () => {
+    mockedUseAuth.mockReturnValue({ ready: true, session });
+    const queuedJob: Job = {
+      ...job,
+      status: "queued",
+      stage: "queued",
+      progress: 0,
+      attempts: 0,
+      result: null,
+    };
+    mockedFetchJobs.mockResolvedValue([queuedJob]);
+    mockedCancelJob.mockResolvedValue({ ...queuedJob, status: "failed" });
+
+    render(<JobsView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel job" }));
+
+    expect(mockedCancelJob).toHaveBeenCalledWith("job-1");
+  });
+
+  it("retries a failed job and resumes a cancelled job", async () => {
+    mockedUseAuth.mockReturnValue({ ready: true, session });
+    const failedJob: Job = {
+      ...job,
+      status: "failed",
+      stage: "validation_failed",
+      progress: 100,
+      error: "Package is not a valid ZIP archive.",
+      attempts: 1,
+      result: null,
+    };
+    const cancelledJob: Job = {
+      ...failedJob,
+      id: "job-2",
+      stage: "cancelled",
+      error: "Cancelled by the user",
+    };
+    mockedFetchJobs.mockResolvedValue([failedJob, cancelledJob]);
+    mockedRetryJob.mockResolvedValue({ ...failedJob, status: "queued" });
+    mockedResumeJob.mockResolvedValue({ ...cancelledJob, status: "queued" });
+
+    render(<JobsView />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Retry job" }));
+    expect(mockedRetryJob).toHaveBeenCalledWith("job-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Resume job" }));
+    expect(mockedResumeJob).toHaveBeenCalledWith("job-2");
+  });
+
+  it("hides retry when attempts are exhausted", async () => {
+    mockedUseAuth.mockReturnValue({ ready: true, session });
+    mockedFetchJobs.mockResolvedValue([
+      {
+        ...job,
+        status: "failed",
+        stage: "validation_failed",
+        progress: 100,
+        attempts: 3,
+        attempts_exhausted: true,
+        error: "Package failed",
+        result: null,
+      },
+    ]);
+
+    render(<JobsView />);
+
+    const card = await screen.findByTestId("job-card");
+    expect(card).toHaveTextContent("Attempt 3 of 3");
+    expect(
+      screen.queryByRole("button", { name: "Retry job" }),
+    ).not.toBeInTheDocument();
   });
 });

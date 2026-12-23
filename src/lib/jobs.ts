@@ -17,6 +17,8 @@ export interface Job {
   progress: number;
   message: string | null;
   error: string | null;
+  attempts: number;
+  attempts_exhausted: boolean;
   result: {
     format?: string;
     version?: string;
@@ -118,4 +120,25 @@ export async function createJob(input: {
     method: "POST",
     body: form,
   })) as Job;
+}
+
+async function runJobAction(
+  id: string,
+  action: "cancel" | "retry" | "resume",
+): Promise<Job> {
+  return (await authorizedFetch(`/api/v1/jobs/${id}/${action}`, {
+    method: "POST",
+  })) as Job;
+}
+
+export function cancelJob(id: string): Promise<Job> {
+  return runJobAction(id, "cancel");
+}
+
+export function retryJob(id: string): Promise<Job> {
+  return runJobAction(id, "retry");
+}
+
+export function resumeJob(id: string): Promise<Job> {
+  return runJobAction(id, "resume");
 }
