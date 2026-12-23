@@ -173,6 +173,121 @@ describe("Account page", () => {
     expect(screen.queryByText(/preview/i)).not.toBeInTheDocument();
   });
 
+  it("switches to an email-only password reset form and back", () => {
+    vi.spyOn(authModule, "useAuth").mockReturnValue({ ready: true, session: null });
+
+    render(<Account />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Reset your password" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Send reset link" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Continue with GitHub" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /new here\? create an account/i }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Sign in to PortaD" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+  });
+
+  it("validates the reset email before sending", () => {
+    vi.spyOn(authModule, "useAuth").mockReturnValue({ ready: true, session: null });
+    const resetSpy = vi.spyOn(authModule, "resetPassword").mockResolvedValue();
+
+    render(<Account />);
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    const submitBtn = screen.getByRole("button", { name: "Send reset link" });
+
+    fireEvent.click(submitBtn);
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter an email address.");
+    expect(resetSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "not-an-email" },
+    });
+    fireEvent.click(submitBtn);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter a valid email address.",
+    );
+    expect(resetSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows a generic success message after sending a reset link", async () => {
+    vi.spyOn(authModule, "useAuth").mockReturnValue({ ready: true, session: null });
+    const resetSpy = vi.spyOn(authModule, "resetPassword").mockResolvedValue();
+
+    render(<Account />);
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "If an account exists for that email, we've sent a reset link.",
+      );
+    });
+    expect(resetSpy).toHaveBeenCalledWith("user@example.com");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("treats user-not-found as success to avoid account enumeration", async () => {
+    vi.spyOn(authModule, "useAuth").mockReturnValue({ ready: true, session: null });
+    vi.spyOn(authModule, "resetPassword").mockRejectedValueOnce({
+      code: "auth/user-not-found",
+    });
+
+    render(<Account />);
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "ghost@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "If an account exists for that email, we've sent a reset link.",
+      );
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows a friendly error when the reset request fails", async () => {
+    vi.spyOn(authModule, "useAuth").mockReturnValue({ ready: true, session: null });
+    vi.spyOn(authModule, "resetPassword").mockRejectedValueOnce({
+      code: "auth/too-many-requests",
+    });
+
+    render(<Account />);
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Too many attempts — wait a minute and try again.",
+      );
+    });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("renders signed-in session card, handles clipboard fallback, and disables repeat sign out", async () => {
     let resolveSignOut!: () => void;
     const signOutPromise = new Promise<void>((resolve) => {
