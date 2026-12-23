@@ -35,5 +35,5 @@ dev = [
 ]
 
 [tool.uv.sources]
-portad = { git = "https://github.com/IndianjobsTech/PortaD", rev = "9cbca46" }
+portad = { path = "vendor/portad-0.1.0-py3-none-any.whl" }
 
