@@ -14,6 +14,7 @@ from portad_backend.models import Job
 
 MAX_PACKAGE_BYTES = 25 * 1024 * 1024
 REQUIRED_PACKAGE_FILES = {"manifest.json", "workspace.json", "checksums.json"}
+MAX_ATTEMPTS = 3
 
 
 class PackageValidationError(ValueError):
@@ -121,6 +122,45 @@ def validate_package_bytes(package_data: bytes) -> dict[str, Any]:
         }
 
 
+def _mark_finished(
+    session: Session,
+    job: Job,
+    *,
+    status: str,
+    stage: str,
+    message: str,
+    error: str | None = None,
+    result: dict[str, Any] | None = None,
+) -> None:
+    job.status = status
+    job.stage = stage
+    job.progress = 100
+    job.message = message
+    job.error = error
+    job.result = result
+    job.finished_at = datetime.now(UTC)
+
+
+def _run_job(
+    session: Session,
+    job_id: Any,
+    *,
+    stage: str,
+    progress: int,
+    message: str,
+) -> bool:
+    job = session.get(Job, job_id)
+    if job is None:
+        return False
+    job.status = "running"
+    job.stage = stage
+    job.progress = progress
+    job.message = message
+    job.started_at = datetime.now(UTC)
+    session.commit()
+    return True
+
+
 def process_next_job(
     session_factory: sessionmaker[Session] | None = None,
 ) -> bool:
@@ -135,38 +175,121 @@ def process_next_job(
             return False
 
         job_id = job.id
-        job.status = "running"
-        job.stage = "validating"
-        job.progress = 10
-        job.message = "Validating package"
-        job.started_at = datetime.now(UTC)
-        session.commit()
+        attempts = (job.attempts or 0) + 1
+        job.attempts = attempts
+        if not _run_job(
+            session,
+            job_id,
+            stage="validating",
+            progress=10,
+            message="Validating package",
+        ):
+            return True
 
         try:
             result = validate_package_bytes(job.package_data)
         except (PackageValidationError, RuntimeError, ValueError, OSError) as exc:
             session.rollback()
             failed_job = session.get(Job, job_id)
-            if failed_job is not None:
-                failed_job.status = "failed"
-                failed_job.stage = "validation_failed"
-                failed_job.progress = 100
-                failed_job.error = str(exc)[:500] or "Package validation failed."
-                failed_job.message = "Package validation failed"
-                failed_job.finished_at = datetime.now(UTC)
-                session.commit()
+            if failed_job is None:
+                return True
+            _mark_finished(
+                session,
+                failed_job,
+                status="failed",
+                stage="validation_failed",
+                message="Package validation failed",
+                error=str(exc)[:500] or "Package validation failed.",
+            )
+            if attempts < MAX_ATTEMPTS:
+                # Queue the next attempt automatically.
+                failed_job.status = "queued"
+                failed_job.stage = "queued"
+                failed_job.progress = 0
+                failed_job.message = f"Attempt {attempts} failed. Retrying."
+                failed_job.error = None
+                failed_job.finished_at = None
+            else:
+                failed_job.attempts_exhausted = True
+            session.commit()
             return True
 
-        job.status = "succeeded"
-        job.stage = "validated"
-        job.progress = 100
-        job.result = result
-        job.message = "Package verified. Hosted import execution is not enabled yet."
-        job.finished_at = datetime.now(UTC)
-        session.commit()
-        return True
+        return _run_success(session, job_id, result)
     finally:
         session.close()
+
+
+def _run_success(
+    session: Session,
+    job_id: Any,
+    result: dict[str, Any],
+) -> bool:
+    job = session.get(Job, job_id)
+    if job is None:
+        return False
+    _mark_finished(
+        session,
+        job,
+        status="succeeded",
+        stage="validated",
+        message="Package verified. Hosted workspace import is not enabled yet.",
+        result=result,
+    )
+    session.commit()
+    return True
+
+
+def retry_job(
+    session: Session,
+    job_id: Any,
+) -> Job | None:
+    """Move a finished job back to queued, or return None when not allowed."""
+    job = session.get(Job, job_id)
+    if job is None:
+        return None
+
+    if job.status not in {"failed", "succeeded"}:
+        return None
+    if job.attempts >= MAX_ATTEMPTS:
+        job.attempts_exhausted = True
+        job.stage = "retry_exhausted"
+        job.message = "Job failed after the maximum of 3 attempts."
+        job.error = job.error or "Retry limit reached."
+        return job
+
+    return _requeue(session, job, message="Queued for a retry")
+
+
+def resume_job(
+    session: Session,
+    job_id: Any,
+) -> Job | None:
+    """Move a cancelled job back to queued, or return None when not allowed."""
+    job = session.get(Job, job_id)
+    if job is None:
+        return None
+
+    if job.status != "failed" or job.stage != "cancelled":
+        return None
+    if job.attempts >= MAX_ATTEMPTS or job.attempts_exhausted:
+        job.stage = "retry_exhausted"
+        job.message = "Job failed after the maximum of 3 attempts."
+        job.error = job.error or "Retry limit reached."
+        return job
+
+    return _requeue(session, job, message="Resumed after cancellation")
+
+
+def _requeue(session: Session, job: Job, *, message: str) -> Job:
+    job.status = "queued"
+    job.stage = "queued"
+    job.progress = 0
+    job.message = message
+    job.error = None
+    job.finished_at = None
+    job.attempts_exhausted = False
+    session.commit()
+    return job
 
 
 class JobWorker:
