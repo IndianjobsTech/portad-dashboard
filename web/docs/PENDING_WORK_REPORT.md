@@ -25,7 +25,7 @@ Done and working:
 - Railway PostgreSQL migration ran during deploy.
 - PostgreSQL integration tests pass against a dedicated Railway test database (8 tests).
 
-**Main product gap:** Hosted jobs validate packages only. They do not run the full workspace import yet. Cancel, retry, and resume now work in the backend and `/jobs` page.
+**Main product gap:** Hosted jobs validate packages and render Huly workspace import files for download. They do not push data into a hosted Huly account yet. Cancel, retry, and resume work in the backend and `/jobs` page.
 
 ## 2. P0 — Must Complete Before Hosted Product Works
 
@@ -39,11 +39,13 @@ Current state:
 - Backend has cancel, retry, and resume APIs: `POST /api/v1/jobs/{id}/cancel`, `/retry`, and `/resume`. `/jobs` shows the matching buttons.
 - The worker tries up to 3 attempts for a failed package check. Exhausted jobs stay failed and reject retry and resume with `409`.
 - Cancelled jobs are stored as `failed` with `stage = "cancelled"`. Resume queues them again.
+- The worker validates packages with PortaD Core and renders the Huly Unified Import Format workspace files. The generated workspace ZIP is stored with the job and downloaded from `GET /api/v1/jobs/{id}/artifact` or the `/jobs` page.
+- Jobs run the Core package validation (structural, referential, and integrity checks) before the import step.
 
 Still pending:
 
-- Add a worker runner that executes the full PortaD workspace import, with target credentials and checkpoint reconciliation.
-- Add job checkpoints and package retention policy.
+- Push generated workspace files into a remote target account when Core adds a hosted runner contract.
+- Persist object-level job checkpoints in Postgres and add a package retention policy.
 - Related items: PortaD Core issues #8 and #9.
 
 ### 2.2 Connect the dashboard to the deployed backend
@@ -117,7 +119,7 @@ Pending work:
 
 ### 3.3 Jobs page complete states
 
-- `/jobs` now shows source, target, package, status, progress, timestamps, message, error, and validation result.
+- `/jobs` now shows source, target, package, status, progress, timestamps, message, error, validation result, workspace file counts, and an artifact download button.
 - Job cards show the job ID and attempt count. Users can cancel queued/running jobs, retry failed jobs, and resume cancelled jobs.
 - Still pending: partial import states after the import runner exists.
 - Timeout/offline errors are mapped to clear messages; add dedicated tests for polling timeouts if needed.

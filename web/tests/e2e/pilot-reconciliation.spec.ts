@@ -32,7 +32,7 @@ test.describe("Sprint 3 End-to-End Pilot & Reconciliation", () => {
       await expect(page.getByRole("heading", { name: "Run the migration" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Run hosted package check" })).toBeEnabled();
       await expect(page.getByText(/Hosted package checks are available now/)).toBeVisible();
-      await expect(page.getByText(/Hosted workspace import is not enabled yet/)).toBeVisible();
+      await expect(page.getByText(/renders the Huly workspace files for download/)).toBeVisible();
 
       const cliCommands = page.locator('[data-testid="cli-command"]');
       await expect(cliCommands).toHaveCount(3);

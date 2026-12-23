@@ -19,6 +19,9 @@ export interface Job {
   error: string | null;
   attempts: number;
   attempts_exhausted: boolean;
+  artifact_name: string | null;
+  artifact_size: number | null;
+  artifact_sha256: string | null;
   result: {
     format?: string;
     version?: string;
@@ -26,6 +29,15 @@ export interface Job {
     workspace_name?: string;
     objects?: Record<string, unknown>;
     verified_files?: number;
+    workspace_import?: {
+      target: string;
+      files_written: number;
+      projects: number;
+      reused_files: number;
+      classes?: Record<string, number>;
+      warnings?: string[];
+      artifact?: { name: string; size: number; sha256: string };
+    };
   } | null;
   created_at: string;
   started_at: string | null;
@@ -141,4 +153,46 @@ export function retryJob(id: string): Promise<Job> {
 
 export function resumeJob(id: string): Promise<Job> {
   return runJobAction(id, "resume");
+}
+
+export async function downloadJobArtifact(id: string): Promise<Blob> {
+  const token = await getAuthToken();
+  if (!token) {
+    throw new JobsApiError(
+      "Sign in to use hosted jobs.",
+      401,
+      "UNAUTHORIZED",
+    );
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/v1/jobs/${id}/artifact`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+  } catch {
+    throw new JobsApiError(
+      "Could not reach the backend API. Check your connection and retry.",
+    );
+  }
+
+  if (!response.ok) {
+    let payload: unknown = null;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    const errorPayload = (payload as ErrorPayload | null)?.error;
+    const message =
+      typeof errorPayload?.message === "string" && errorPayload.message
+        ? errorPayload.message
+        : `Artifact download failed with status ${response.status}.`;
+    const code =
+      typeof errorPayload?.code === "string" ? errorPayload.code : undefined;
+    throw new JobsApiError(message, response.status, code);
+  }
+
+  return response.blob();
 }

@@ -14,12 +14,14 @@ This document records the current functional boundaries and intentional limitati
 
 ## 2. Hosted Execution & Job Reconciliation (`/migrate` & `/jobs`)
 - **What is enforced today:**
-  - Step 4 uploads the package to `POST /api/v1/jobs` for a signed-in user. The backend stores the job in Postgres and the worker validates package structure and checksums.
+  - Step 4 uploads the package to `POST /api/v1/jobs` for a signed-in user. The backend stores the job in Postgres and the worker validates package structure, manifest, and checksums with PortaD Core.
+  - The worker renders the Huly workspace import files (Unified Import Format) and stores them as a ZIP. The user downloads the ZIP from `/jobs` or `GET /api/v1/jobs/{id}/artifact`.
   - `/jobs` requires sign-in, lists the user's recent jobs, shows queued/running/succeeded/failed states, and polls active jobs.
+  - Users can cancel queued or running jobs, retry failed jobs, and resume cancelled jobs. Failed jobs stop after 3 attempts.
   - Uploads are limited to `.portad` or `.zip` files and `25 MB`.
 - **Remaining limitation:**
-  - Hosted workspace import execution is not enabled yet. Jobs only produce a package validation result.
-  - Cancel, retry, resume, throttling recovery, and checkpoint reconciliation are not implemented yet. These rely on backend core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).
+  - Hosted import renders Huly UIF files for download. It does not connect to a Huly account or push data into Huly. Other targets still run locally.
+  - Import resumes from the uploaded package. Object-level checkpoint reconciliation is not persisted in Postgres yet. This relies on core contracts tracked in [Core Issue #8](https://github.com/IndianjobsTech/PortaD/issues/8) and [Core Issue #9](https://github.com/IndianjobsTech/PortaD/issues/9).
 
 ## 3. Authentication (`/account`)
 - **What is enforced today:**

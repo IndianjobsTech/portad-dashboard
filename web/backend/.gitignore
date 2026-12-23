@@ -24,3 +24,6 @@ firebase-adminsdk-*.json
 
 # Local logs
 *.log
+
+# PortaD checkpoints
+.portad/

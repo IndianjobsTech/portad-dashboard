@@ -489,7 +489,9 @@ describe("Migrate wizard", () => {
     it("renders the CLI info description", () => {
       render(<Migrate />);
       expect(
-        screen.getByText(/hosted package checks run on the server/i),
+        screen.getByText(
+          /hosted package checks and the huly workspace import run on the server/i,
+        ),
       ).toBeInTheDocument();
     });
   });

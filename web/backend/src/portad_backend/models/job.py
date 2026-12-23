@@ -78,6 +78,10 @@ class Job(Base):
     package_size: Mapped[int] = mapped_column(Integer, nullable=False)
     package_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     package_data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    artifact_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    artifact_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    artifact_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    artifact_data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     status: Mapped[str] = mapped_column(
         String(32),
         nullable=False,
