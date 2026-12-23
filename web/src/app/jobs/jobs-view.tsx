@@ -72,7 +72,7 @@ function statusLabel(status: JobStatus): string {
 
 function canRetry(job: Job): boolean {
   return (
-    job.status === "failed" &&
+    (job.status === "failed" || job.status === "succeeded") &&
     job.stage !== "cancelled" &&
     !job.attempts_exhausted &&
     job.attempts < MAX_ATTEMPTS
