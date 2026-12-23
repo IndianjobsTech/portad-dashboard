@@ -870,7 +870,7 @@ wheels = [
 [[package]]
 name = "portad"
 version = "0.1.0"
-source = { git = "https://github.com/IndianjobsTech/PortaD?rev=9cbca46#9cbca467a70746a16f48cdb3cff07b5e2700add9" }
+source = { path = "vendor/portad-0.1.0-py3-none-any.whl" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
@@ -879,6 +879,20 @@ dependencies = [
     { name = "rich" },
     { name = "typer" },
     { name = "uvicorn" },
+]
+wheels = [
+    { filename = "portad-0.1.0-py3-none-any.whl", hash = "sha256:79e7ce7029ce45303eeafa78b36413ab08bb9f2c0b97fd7dfaf5fae49d7eb416" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.141.1" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pydantic", specifier = ">=2.7" },
+    { name = "pyyaml", specifier = ">=6" },
+    { name = "rich", specifier = ">=13" },
+    { name = "typer", specifier = ">=0.12" },
+    { name = "uvicorn", specifier = ">=0.30" },
 ]
 
 [[package]]
@@ -911,7 +925,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.168.0" },
     { name = "firebase-admin", specifier = ">=6.8.0" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "portad", git = "https://github.com/IndianjobsTech/PortaD?rev=9cbca46" },
+    { name = "portad", path = "vendor/portad-0.1.0-py3-none-any.whl" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.0" },
     { name = "pydantic-settings", specifier = ">=2.16.4" },
     { name = "python-multipart", specifier = ">=0.0.20" },
