@@ -25,8 +25,10 @@ def make_package(manifest_override=None, checksum_override=None) -> bytes:
     manifest = {
         "format": "portad",
         "version": "0.1",
+        "created_at": "2026-12-23T00:00:00Z",
+        "producer": {"tool": "portad", "version": "0.1.0"},
         "source": {"provider": "fixtures", "adapter": "fixtures@0.1.0"},
-        "objects": {"pages": 1},
+        "objects": {},
     }
     if manifest_override:
         manifest.update(manifest_override)
@@ -174,7 +176,7 @@ def test_worker_validates_queued_job(job_env):
     assert detail.status_code == 200
     body = detail.json()
     assert body["status"] == "succeeded"
-    assert body["stage"] == "validated"
+    assert body["stage"] == "imported"
     assert body["progress"] == 100
     assert body["attempts"] == 1
     assert body["attempts_exhausted"] is False
@@ -182,8 +184,23 @@ def test_worker_validates_queued_job(job_env):
     assert body["result"]["source"] == "fixtures"
     assert body["result"]["workspace_name"] == "Test Workspace"
     assert body["result"]["verified_files"] == 2
+    import_summary = body["result"]["workspace_import"]
+    assert import_summary["target"] == "huly"
+    assert import_summary["files_written"] >= 1
+    assert import_summary["artifact"]["name"] == "huly-workspace.zip"
+    assert body["artifact_name"] == "huly-workspace.zip"
+    assert body["artifact_sha256"] == import_summary["artifact"]["sha256"]
+    assert body["artifact_size"] > 0
     assert body["error"] is None
     assert "package_data" not in body
+    assert "artifact_data" not in body
+
+    artifact = client.get(f"/api/v1/jobs/{job_id}/artifact")
+    assert artifact.status_code == 200
+    assert artifact.headers["content-type"] == "application/zip"
+    assert artifact.headers["x-content-sha256"] == body["artifact_sha256"]
+    with zipfile.ZipFile(io.BytesIO(artifact.content)) as archive:
+        assert "Workspace.yaml" in archive.namelist()
 
 
 def test_worker_marks_invalid_package_failed(job_env):
@@ -339,6 +356,42 @@ def test_resume_cancelled_job(job_env):
     assert process_next_job(factory) is True
     detail = client.get(f"/api/v1/jobs/{job_id}").json()
     assert detail["status"] == "succeeded"
+
+
+def test_worker_marks_unsupported_target_failed(job_env):
+    client, factory, _ = job_env
+    created = upload_job(client, target="notion")
+    job_id = created.json()["id"]
+
+    assert process_next_job(factory) is True
+    assert process_next_job(factory) is True
+    assert process_next_job(factory) is True
+    body = client.get(f"/api/v1/jobs/{job_id}").json()
+    assert body["status"] == "failed"
+    assert body["stage"] == "import_failed"
+    assert body["attempts"] == 3
+    assert body["attempts_exhausted"] is True
+    assert "workspace import" in body["error"]
+    assert client.get(f"/api/v1/jobs/{job_id}/artifact").status_code == 404
+
+
+def test_artifact_requires_ownership(job_env):
+    client, factory, claims = job_env
+    created = upload_job(client)
+    job_id = created.json()["id"]
+    process_next_job(factory)
+
+    claims["uid"] = "another-firebase-user"
+    claims["email"] = "other@example.com"
+    response = client.get(f"/api/v1/jobs/{job_id}/artifact")
+    assert response.status_code == 404
+
+
+def test_validate_package_rejects_bad_manifest():
+    package = make_package(manifest_override={"objects": {"pages": 1}})
+
+    with pytest.raises(PackageValidationError, match="Package validation failed"):
+        validate_package_bytes(package)
 
 
 def test_validate_package_rejects_bad_checksum():
