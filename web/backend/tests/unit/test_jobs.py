@@ -10,6 +10,7 @@ from sqlalchemy import event, func, select
 from sqlalchemy.orm import sessionmaker
 
 from portad_backend.api.v1 import jobs as jobs_api
+from portad_backend.config.settings import settings
 from portad_backend.database import Base, create_database_engine, get_db
 from portad_backend.main import app
 from portad_backend.models import Job, User, Workspace, WorkspaceMembership
@@ -356,6 +357,37 @@ def test_resume_cancelled_job(job_env):
     assert process_next_job(factory) is True
     detail = client.get(f"/api/v1/jobs/{job_id}").json()
     assert detail["status"] == "succeeded"
+
+
+def test_retry_succeeded_job_clears_old_artifact(job_env):
+    client, factory, _ = job_env
+    created = upload_job(client)
+    job_id = created.json()["id"]
+    process_next_job(factory)
+    assert client.get(f"/api/v1/jobs/{job_id}/artifact").status_code == 200
+
+    retried = client.post(f"/api/v1/jobs/{job_id}/retry")
+    assert retried.status_code == 202
+    body = retried.json()
+    assert body["status"] == "queued"
+    assert body["artifact_name"] is None
+    assert body["artifact_size"] is None
+    assert body["artifact_sha256"] is None
+    assert body["result"] is None
+    assert client.get(f"/api/v1/jobs/{job_id}/artifact").status_code == 404
+
+
+def test_upload_rate_limit(job_env, monkeypatch):
+    client, _, _ = job_env
+    monkeypatch.setattr(settings, "job_upload_limit", 2)
+    monkeypatch.setattr(settings, "job_upload_window_seconds", 600)
+
+    assert upload_job(client).status_code == 201
+    assert upload_job(client).status_code == 201
+    blocked = upload_job(client)
+    assert blocked.status_code == 429
+    assert blocked.json()["error"]["code"] == "RATE_LIMITED"
+    assert "Too many uploads" in blocked.json()["error"]["message"]
 
 
 def test_worker_marks_unsupported_target_failed(job_env):
