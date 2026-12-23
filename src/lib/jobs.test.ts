@@ -4,6 +4,7 @@ import { getAuthToken } from "@/lib/auth";
 import {
   cancelJob,
   createJob,
+  downloadJobArtifact,
   fetchJobs,
   JobsApiError,
   resumeJob,
@@ -110,6 +111,29 @@ describe("hosted jobs API client", () => {
     for (const [, init] of fetchMock.mock.calls) {
       expect(init.method).toBe("POST");
     }
+  });
+
+  it("downloads a job artifact with the bearer token", async () => {
+    mockedGetAuthToken.mockResolvedValue("token-art");
+    const blob = new Blob(["zip-bytes"], { type: "application/zip" });
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(blob, {
+        status: 200,
+        headers: { "Content-Type": "application/zip" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await downloadJobArtifact("job-1");
+
+    expect(result).toBeInstanceOf(Blob);
+    expect(result.size).toBeGreaterThan(0);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://api.test/api/v1/jobs/job-1/artifact",
+      expect.objectContaining({ cache: "no-store" }),
+    );
+    const headers = fetchMock.mock.calls[0][1].headers as HeadersInit;
+    expect(new Headers(headers).get("Authorization")).toBe("Bearer token-art");
   });
 
   it("maps backend errors to JobsApiError", async () => {

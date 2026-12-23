@@ -3,7 +3,16 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Response,
+    UploadFile,
+    status,
+)
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
@@ -42,6 +51,9 @@ class JobResponse(BaseModel):
     error: str | None
     attempts: int
     attempts_exhausted: bool
+    artifact_name: str | None
+    artifact_size: int | None
+    artifact_sha256: str | None
     result: dict | None
     created_at: datetime
     started_at: datetime | None
@@ -58,7 +70,7 @@ def _find_user(session: Session, claims: dict) -> User | None:
 def _owned_job(session: Session, user_id: uuid.UUID, job_id: uuid.UUID) -> Job | None:
     return session.scalar(
         select(Job)
-        .options(defer(Job.package_data))
+        .options(defer(Job.package_data), defer(Job.artifact_data))
         .where(
             Job.id == job_id,
             Job.created_by_user_id == user_id,
@@ -163,7 +175,7 @@ def list_jobs(
         return []
     statement = (
         select(Job)
-        .options(defer(Job.package_data))
+        .options(defer(Job.package_data), defer(Job.artifact_data))
         .where(Job.created_by_user_id == user.id)
         .order_by(Job.created_at.desc())
         .limit(50)
@@ -184,6 +196,41 @@ def get_job(
     if job is None:
         raise _job_not_found()
     return job
+
+
+@router.get("/{job_id}/artifact")
+def download_job_artifact(
+    job_id: uuid.UUID,
+    claims: Annotated[dict, Depends(get_current_user)],
+    session: Annotated[Session, Depends(get_db)],
+) -> Response:
+    user = _find_user(session, claims)
+    if user is None:
+        raise _job_not_found()
+    job = session.scalar(
+        select(Job)
+        .options(defer(Job.package_data))
+        .where(
+            Job.id == job_id,
+            Job.created_by_user_id == user.id,
+        )
+    )
+    if job is None:
+        raise _job_not_found()
+    if not job.artifact_data:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Job artifact is not ready",
+        )
+    filename = (job.artifact_name or "workspace.zip").replace('"', "")
+    return Response(
+        content=job.artifact_data,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-SHA256": job.artifact_sha256 or "",
+        },
+    )
 
 
 @router.post("/{job_id}/cancel", response_model=JobResponse)

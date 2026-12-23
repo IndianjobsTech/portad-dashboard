@@ -6,6 +6,7 @@ import JobsView from "./jobs-view";
 import { useAuth } from "@/lib/auth";
 import {
   cancelJob,
+  downloadJobArtifact,
   fetchJobs,
   resumeJob,
   retryJob,
@@ -21,6 +22,7 @@ vi.mock("@/lib/jobs", () => ({
   cancelJob: vi.fn(),
   retryJob: vi.fn(),
   resumeJob: vi.fn(),
+  downloadJobArtifact: vi.fn(),
 }));
 
 vi.mock("@/components/reveal", () => ({
@@ -32,6 +34,7 @@ const mockedFetchJobs = vi.mocked(fetchJobs);
 const mockedCancelJob = vi.mocked(cancelJob);
 const mockedRetryJob = vi.mocked(retryJob);
 const mockedResumeJob = vi.mocked(resumeJob);
+const mockedDownloadJobArtifact = vi.mocked(downloadJobArtifact);
 
 const session = {
   email: "job@example.com",
@@ -55,16 +58,30 @@ const job: Job = {
   status: "succeeded",
   stage: "validated",
   progress: 100,
-  message: "Package verified. Hosted import execution is not enabled yet.",
+  message: "Workspace import complete. Download the generated workspace artifact.",
   error: null,
   attempts: 1,
   attempts_exhausted: false,
+  artifact_name: "huly-workspace.zip",
+  artifact_size: 2048,
+  artifact_sha256: "b".repeat(64),
   result: {
     format: "portad",
     version: "0.1",
     source: "fixtures",
     workspace_name: "Test Workspace",
     verified_files: 2,
+    workspace_import: {
+      target: "huly",
+      files_written: 2,
+      projects: 0,
+      reused_files: 0,
+      artifact: {
+        name: "huly-workspace.zip",
+        size: 2048,
+        sha256: "b".repeat(64),
+      },
+    },
   },
   created_at: "2026-12-22T00:00:00Z",
   started_at: "2026-12-22T00:00:01Z",
@@ -112,6 +129,12 @@ describe("JobsView", () => {
     expect(card).toHaveTextContent("Succeeded");
     expect(card).toHaveTextContent("Test Workspace");
     expect(card).toHaveTextContent("Verified files: 2");
+    expect(card).toHaveTextContent("Workspace files: 2");
+    expect(
+      screen.getByRole("button", { name: "Download workspace" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/huly-workspace\.zip/)).toBeInTheDocument();
+    expect(mockedDownloadJobArtifact).not.toHaveBeenCalled();
   });
 
   it("shows an error with retry when the jobs API fails", async () => {
@@ -161,6 +184,9 @@ describe("JobsView", () => {
       progress: 100,
       error: "Package is not a valid ZIP archive.",
       attempts: 1,
+      artifact_name: null,
+      artifact_size: null,
+      artifact_sha256: null,
       result: null,
     };
     const cancelledJob: Job = {
@@ -193,6 +219,9 @@ describe("JobsView", () => {
         attempts: 3,
         attempts_exhausted: true,
         error: "Package failed",
+        artifact_name: null,
+        artifact_size: null,
+        artifact_sha256: null,
         result: null,
       },
     ]);

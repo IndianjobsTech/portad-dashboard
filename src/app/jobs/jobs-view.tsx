@@ -14,6 +14,7 @@ import { Section, SectionHeading } from "@/components/section";
 import { useAuth } from "@/lib/auth";
 import {
   cancelJob,
+  downloadJobArtifact,
   fetchJobs,
   resumeJob,
   retryJob,
@@ -28,7 +29,7 @@ const FEATURES = [
   {
     icon: IconUpload,
     title: "Server-side package check",
-    body: "Checks ZIP structure, manifest, and SHA-256 checksums in the backend worker",
+    body: "Checks ZIP structure, manifest, and SHA-256 checksums, then renders the Huly workspace files",
   },
   {
     icon: IconRefresh,
@@ -90,11 +91,15 @@ function canResume(job: Job): boolean {
 function JobCard({
   job,
   busy,
+  downloading,
   onAction,
+  onDownload,
 }: {
   job: Job;
   busy: boolean;
+  downloading: boolean;
   onAction: (job: Job, action: JobAction) => void;
+  onDownload: (job: Job) => void;
 }) {
   const actionButtonClass =
     "rounded-full border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-transparent dark:text-frost-300 dark:hover:bg-white/[0.04]";
@@ -190,7 +195,40 @@ function JobCard({
               <dd className="inline">{job.result.source}</dd>
             </div>
           )}
+          {job.result.workspace_import && (
+            <div>
+              <dt className="inline font-semibold">Workspace files: </dt>
+              <dd className="inline">
+                {job.result.workspace_import.files_written}
+              </dd>
+            </div>
+          )}
+          {job.result.workspace_import && (
+            <div>
+              <dt className="inline font-semibold">Projects: </dt>
+              <dd className="inline">
+                {job.result.workspace_import.projects}
+              </dd>
+            </div>
+          )}
         </dl>
+      )}
+
+      {job.artifact_name && (
+        <div className="mt-3">
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={() => onDownload(job)}
+            className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {downloading ? "Preparing download…" : "Download workspace"}
+          </button>
+          <span className="ml-2 break-all font-mono text-xs text-slate-500 dark:text-frost-600">
+            {job.artifact_name}
+            {job.artifact_size ? ` · ${formatBytes(job.artifact_size)}` : ""}
+          </span>
+        </div>
       )}
 
       <p className="mt-4 break-all text-xs text-slate-500 dark:text-frost-600">
@@ -250,6 +288,7 @@ export default function JobsView() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyJobId, setBusyJobId] = useState<string | null>(null);
+  const [downloadingJobId, setDownloadingJobId] = useState<string | null>(null);
   const sessionKey = session
     ? `${session.uid ?? session.email}:${session.since}`
     : null;
@@ -312,6 +351,30 @@ export default function JobsView() {
     },
     [refreshJobs],
   );
+
+  const handleDownload = useCallback((job: Job) => {
+    setDownloadingJobId(job.id);
+    setActionError(null);
+    downloadJobArtifact(job.id)
+      .then((blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = job.artifact_name ?? "workspace.zip";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      })
+      .catch((err: unknown) => {
+        setActionError(
+          err instanceof Error ? err.message : "Could not download the artifact.",
+        );
+      })
+      .finally(() => {
+        setDownloadingJobId(null);
+      });
+  }, []);
 
   useEffect(() => {
     if (!sessionKey || loadedKey !== sessionKey) return;
@@ -432,7 +495,9 @@ export default function JobsView() {
                     key={job.id}
                     job={job}
                     busy={busyJobId === job.id}
+                    downloading={downloadingJobId === job.id}
                     onAction={handleAction}
+                    onDownload={handleDownload}
                   />
                 ))}
               </ul>
@@ -463,8 +528,8 @@ export default function JobsView() {
       </div>
 
       <p className="mt-10 text-center text-xs text-slate-500 dark:text-frost-600">
-        Jobs are stored in Postgres and checked by the backend worker. Hosted
-        workspace import is not enabled yet.
+        Jobs are stored in Postgres. The backend worker validates the package,
+        renders the Huly workspace files, and keeps them for download.
       </p>
     </Section>
   );

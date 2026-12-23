@@ -149,7 +149,7 @@ test.describe("Migration wizard", () => {
     ).toBeVisible();
 
     await expect(
-      page.getByText(/Hosted workspace import is not enabled yet/),
+      page.getByText(/renders the Huly workspace files for download/),
     ).toBeVisible();
 
     await expect(
