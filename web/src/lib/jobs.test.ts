@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getAuthToken } from "@/lib/auth";
-import { createJob, fetchJobs, JobsApiError } from "@/lib/jobs";
+import {
+  cancelJob,
+  createJob,
+  fetchJobs,
+  JobsApiError,
+  resumeJob,
+  retryJob,
+} from "@/lib/jobs";
 
 vi.mock("@/lib/auth", () => ({
   getAuthToken: vi.fn(),
@@ -77,6 +84,32 @@ describe("hosted jobs API client", () => {
     expect(body.get("source")).toBe("notion");
     expect(body.get("target")).toBe("huly");
     expect(body.get("file")).toBe(file);
+  });
+
+  it("posts cancel, retry, and resume actions", async () => {
+    mockedGetAuthToken.mockResolvedValue("token-abc");
+    const fetchMock = vi.fn().mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ id: "job-1" }), {
+          status: 202,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await cancelJob("job-1");
+    await retryJob("job-1");
+    await resumeJob("job-1");
+
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://api.test/api/v1/jobs/job-1/cancel",
+      "https://api.test/api/v1/jobs/job-1/retry",
+      "https://api.test/api/v1/jobs/job-1/resume",
+    ]);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init.method).toBe("POST");
+    }
   });
 
   it("maps backend errors to JobsApiError", async () => {

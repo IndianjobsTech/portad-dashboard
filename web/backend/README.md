@@ -96,6 +96,9 @@ http://127.0.0.1:8000/docs
 | POST | `/api/v1/jobs` | Upload a package to queue a hosted package check |
 | GET | `/api/v1/jobs` | List the signed-in user's recent jobs |
 | GET | `/api/v1/jobs/{job_id}` | Get one job owned by the signed-in user |
+| POST | `/api/v1/jobs/{job_id}/cancel` | Cancel a queued or running job |
+| POST | `/api/v1/jobs/{job_id}/retry` | Queue a finished job for another attempt |
+| POST | `/api/v1/jobs/{job_id}/resume` | Queue a cancelled job again |
 
 The `/api/v1/me` endpoint requires a valid Firebase ID token in the Authorization header:
 
@@ -232,4 +235,5 @@ Implemented locally:
 - Readiness checks database connectivity, Firebase Admin initialization, and Core API reachability.
 - `/api/v1/capabilities` depends on the Core API and returns `503` when Core is unreachable.
 - Unit tests use SQLite. Integration tests require a dedicated PostgreSQL database; they are skipped when `PORTAD_TEST_DATABASE_URL` is not set.
-- Hosted jobs currently validate packages only. Workspace import execution, cancel, retry, resume, workspace/user CRUD endpoints, RBAC, invitations, and audit events are future implementation work.
+- Hosted jobs currently validate packages only. Workspace import execution, workspace/user CRUD endpoints, RBAC, invitations, and audit events are future implementation work.
+- A job fails after 3 attempts. Retry and resume return `409` when no attempts remain.
