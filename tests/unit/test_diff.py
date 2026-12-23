@@ -40,7 +40,7 @@ def _package(root: Path, entities: list[dict]) -> Path:
             created_at=datetime(2026, 9, 28, tzinfo=UTC),
             producer=Producer(tool="portad", version="0.1.0"),
             source=ManifestOrigin(provider="notion", adapter="notion@0.1.0"),
-            objects={"page": len(entities)},
+            objects={"page": len(entities)} if entities else {},
         )
     )
     writer.write_checksums()
