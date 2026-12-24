@@ -160,6 +160,7 @@ async function authorizedFetch(
   timeoutMs: number = JSON_TIMEOUT_MS,
 ): Promise<unknown> {
   const token = await getAuthToken();
+
   if (!token) {
     throw new JobsApiError(
       "Sign in to use hosted jobs.",
@@ -172,34 +173,49 @@ async function authorizedFetch(
   headers.set("Authorization", `Bearer ${token}`);
   const label = `${init?.method ?? "GET"} ${path}`;
 
-  let response: Response;
   try {
-    response = await withTimeout(timeoutMs, (signal) =>
-      fetch(`${API_URL}${path}`, { ...init, headers, signal }),
-    );
+    return await withTimeout(timeoutMs, async (signal) => {
+      const response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers,
+        signal,
+      });
+
+      let payload: unknown = null;
+
+      try {
+        payload = await response.json();
+      } catch (err) {
+        if (signal.aborted) {
+          throw err;
+        }
+        payload = null;
+      }
+
+      if (!response.ok) {
+        const errorPayload = (payload as ErrorPayload | null)?.error;
+        const message =
+          typeof errorPayload?.message === "string" && errorPayload.message
+            ? errorPayload.message
+            : `Hosted job request failed with status ${response.status}.`;
+
+        const code =
+          typeof errorPayload?.code === "string"
+            ? errorPayload.code
+            : undefined;
+
+        throw new JobsApiError(message, response.status, code);
+      }
+
+      return payload;
+    });
   } catch (err) {
+    if (err instanceof JobsApiError) {
+      throw err;
+    }
+
     throw await networkFailureError(label, err);
   }
-
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    payload = null;
-  }
-
-  if (!response.ok) {
-    const errorPayload = (payload as ErrorPayload | null)?.error;
-    const message =
-      typeof errorPayload?.message === "string" && errorPayload.message
-        ? errorPayload.message
-        : `Hosted job request failed with status ${response.status}.`;
-    const code =
-      typeof errorPayload?.code === "string" ? errorPayload.code : undefined;
-    throw new JobsApiError(message, response.status, code);
-  }
-
-  return payload;
 }
 
 export async function fetchJobs(): Promise<Job[]> {
@@ -257,6 +273,7 @@ export function resumeJob(id: string): Promise<Job> {
 
 export async function downloadJobArtifact(id: string): Promise<Blob> {
   const token = await getAuthToken();
+
   if (!token) {
     throw new JobsApiError(
       "Sign in to use hosted jobs.",
@@ -266,35 +283,52 @@ export async function downloadJobArtifact(id: string): Promise<Blob> {
   }
 
   const label = `GET /api/v1/jobs/${id}/artifact`;
-  let response: Response;
+
   try {
-    response = await withTimeout(TRANSFER_TIMEOUT_MS, (signal) =>
-      fetch(`${API_URL}/api/v1/jobs/${id}/artifact`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-        signal,
-      }),
-    );
+    return await withTimeout(TRANSFER_TIMEOUT_MS, async (signal) => {
+      const response = await fetch(
+        `${API_URL}/api/v1/jobs/${id}/artifact`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+          signal,
+        },
+      );
+
+      if (!response.ok) {
+        let payload: unknown = null;
+
+        try {
+          payload = await response.json();
+        } catch (err) {
+          if (signal.aborted) {
+            throw err;
+          }
+          payload = null;
+        }
+
+        const errorPayload = (payload as ErrorPayload | null)?.error;
+        const message =
+          typeof errorPayload?.message === "string" &&
+          errorPayload.message
+            ? errorPayload.message
+            : `Artifact download failed with status ${response.status}.`;
+
+        const code =
+          typeof errorPayload?.code === "string"
+            ? errorPayload.code
+            : undefined;
+
+        throw new JobsApiError(message, response.status, code);
+      }
+
+      return await response.blob();
+    });
   } catch (err) {
+    if (err instanceof JobsApiError) {
+      throw err;
+    }
+
     throw await networkFailureError(label, err);
   }
-
-  if (!response.ok) {
-    let payload: unknown = null;
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
-    }
-    const errorPayload = (payload as ErrorPayload | null)?.error;
-    const message =
-      typeof errorPayload?.message === "string" && errorPayload.message
-        ? errorPayload.message
-        : `Artifact download failed with status ${response.status}.`;
-    const code =
-      typeof errorPayload?.code === "string" ? errorPayload.code : undefined;
-    throw new JobsApiError(message, response.status, code);
-  }
-
-  return response.blob();
 }
