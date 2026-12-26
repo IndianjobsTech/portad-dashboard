@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { friendlyAuthError } from "./auth";
+import { describe, expect, it, vi } from "vitest";
+import { authErrorCode, friendlyAuthError } from "./auth";
 
 describe("friendlyAuthError", () => {
   it("shows a helpful message for invalid credentials", () => {
@@ -56,6 +56,18 @@ describe("friendlyAuthError", () => {
     );
   });
 
+  it("explains when too many reset or sign-in attempts are made", () => {
+    expect(friendlyAuthError({ code: "auth/too-many-requests" })).toBe(
+      "Too many attempts — wait a minute and try again.",
+    );
+  });
+
+  it("asks for an email when it is missing", () => {
+    expect(friendlyAuthError({ code: "auth/missing-email" })).toBe(
+      "Enter an email address.",
+    );
+  });
+
   it("does not expose unexpected technical error details", () => {
     expect(
       friendlyAuthError(new Error("Internal server error: sensitive diagnostic details")),
@@ -64,5 +76,49 @@ describe("friendlyAuthError", () => {
 
   it("handles unknown errors safely", () => {
     expect(friendlyAuthError(null)).toBe("Sign-in failed — please try again.");
+  });
+});
+
+describe("authErrorCode", () => {
+  it("extracts Firebase error codes", () => {
+    expect(authErrorCode({ code: "auth/user-not-found" })).toBe(
+      "auth/user-not-found",
+    );
+  });
+
+  it("returns an empty string for errors without a code", () => {
+    expect(authErrorCode(new Error("boom"))).toBe("");
+    expect(authErrorCode(null)).toBe("");
+  });
+});
+
+describe("resetPassword", () => {
+  it("sends a password reset email through the Firebase API", async () => {
+    const sendPasswordResetEmail = vi.fn().mockResolvedValue(undefined);
+    vi.resetModules();
+    vi.doMock("@/lib/firebase", () => ({
+      firebaseEnabled: true,
+      getFirebaseApi: () => Promise.resolve({ auth: {}, sendPasswordResetEmail }),
+    }));
+
+    const { resetPassword: reset } = await import("./auth");
+    await reset("user@example.com");
+
+    expect(sendPasswordResetEmail).toHaveBeenCalledWith({}, "user@example.com");
+    vi.doUnmock("@/lib/firebase");
+  });
+
+  it("fails when Firebase is not configured", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/firebase", () => ({
+      firebaseEnabled: false,
+      getFirebaseApi: () => null,
+    }));
+
+    const { resetPassword: reset } = await import("./auth");
+    await expect(reset("user@example.com")).rejects.toThrow(
+      "firebase-not-configured",
+    );
+    vi.doUnmock("@/lib/firebase");
   });
 });

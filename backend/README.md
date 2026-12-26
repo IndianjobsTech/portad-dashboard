@@ -60,14 +60,20 @@ Never commit service account keys, tokens, or other secrets.
 
 ## CORS Configuration
 
-The Backend currently allows browser requests from these origins:
+The Backend allows browser requests from these origins:
 
-- `http://localhost:3000`
+- `http://localhost:3000` (and any other `localhost` / `127.0.0.1` port)
 - `https://portad.vishmuka.in`
+- `https://porta-d.vercel.app` and `https://porta-d-*.indianjobstechs-projects.vercel.app` (Vercel deployments and previews)
 
-CORS does not allow credentials, permits GET, POST, and OPTIONS methods, and allows the Authorization and Content-Type headers for these explicitly configured origins.
+CORS does not allow credentials, permits GET, POST, and OPTIONS methods, and allows the Authorization and Content-Type headers for these origins.
 
-Additional Dashboard origins must be explicitly added to the Backend configuration.
+Origins are configured with two settings:
+
+- `PORTAD_CORS_ALLOW_ORIGINS` — comma-separated exact origins.
+- `PORTAD_CORS_ALLOW_ORIGIN_REGEX` — a regular expression matched against the request origin, used for dynamic hosts such as local dev ports and Vercel preview URLs.
+
+Additional Dashboard origins must be added to one of these settings.
 
 ## Run the Backend
 

@@ -11,6 +11,7 @@ export type FirebaseApi = { auth: Auth } & Pick<
   | "signInWithEmailAndPassword"
   | "createUserWithEmailAndPassword"
   | "signInWithPopup"
+  | "sendPasswordResetEmail"
   | "signOut"
   | "GithubAuthProvider"
 >;
@@ -57,6 +58,7 @@ export function getFirebaseApi(): Promise<FirebaseApi> | null {
         signInWithEmailAndPassword: authMod.signInWithEmailAndPassword,
         createUserWithEmailAndPassword: authMod.createUserWithEmailAndPassword,
         signInWithPopup: authMod.signInWithPopup,
+        sendPasswordResetEmail: authMod.sendPasswordResetEmail,
         signOut: authMod.signOut,
         GithubAuthProvider: authMod.GithubAuthProvider,
       };

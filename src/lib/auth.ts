@@ -157,6 +157,18 @@ export async function signInWithGitHub(): Promise<void> {
   );
 }
 
+export async function resetPassword(email: string): Promise<void> {
+  await withApi(({ auth, sendPasswordResetEmail }) =>
+    sendPasswordResetEmail(auth, email),
+  );
+}
+
+export function authErrorCode(error: unknown): string {
+  return typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code: unknown }).code)
+    : "";
+}
+
 export async function signOut(): Promise<void> {
   const apiPromise = getFirebaseApi();
   if (apiPromise) {
@@ -194,10 +206,7 @@ export async function authFetch(
 }
 
 export function friendlyAuthError(error: unknown): string {
-  const code =
-    typeof error === "object" && error !== null && "code" in error
-      ? String((error as { code: unknown }).code)
-      : "";
+  const code = authErrorCode(error);
   switch (code) {
     case "auth/invalid-credential":
     case "auth/wrong-password":
@@ -218,6 +227,10 @@ export function friendlyAuthError(error: unknown): string {
       return "This sign-in method isn't enabled yet in the Firebase project.";
     case "auth/network-request-failed":
       return "Network error — check your connection and retry.";
+    case "auth/too-many-requests":
+      return "Too many attempts — wait a minute and try again.";
+    case "auth/missing-email":
+      return "Enter an email address.";
     case "firebase-not-configured":
       return "Firebase isn't configured yet — sign-in is unavailable.";
     default:

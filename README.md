@@ -133,12 +133,24 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 
 If these values are unset, sign-in stays disabled on `/account`. `NEXT_PUBLIC_API_URL` defaults to `https://portad-backend-production.up.railway.app`.
 
+## Known limitations
+
+Detailed boundary guarantees live in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md). The short version:
+
+- **Package validation is metadata-only in the browser.** The dashboard checks file name, size, and extension; archive structure, manifest, and SHA-256 checks run in the backend worker, and full schema validation stays in the PortaD core CLI.
+- **Hosted imports produce a downloadable ZIP; they do not push into the target.** Huly UIF files are rendered for download only — no account connection. Object-level checkpoint reconciliation is not persisted yet.
+- **Compatibility data is static frontend content.** `/compatibility` uses a fallback catalog when the Core API is unreachable.
+- **Authentication depends on Firebase configuration.** Email/password, GitHub, and password-reset email all require `NEXT_PUBLIC_FIREBASE_*` values, enabled providers, and Firebase SMTP delivery for reset emails. Google sign-in and preview sessions are not included.
+- **Backend CORS is origin-allowlisted.** Local ports and Vercel preview URLs are matched by regex; other origins must be added via `PORTAD_CORS_ALLOW_ORIGINS` / `PORTAD_CORS_ALLOW_ORIGIN_REGEX`.
+- **Dashboard deploys come from the `PortaD` repository.** Changes made here must be synced into `PortaD` `web/` before they reach production.
+
 ## Authentication
 
 Sign-in is powered by **Firebase Auth** when the `NEXT_PUBLIC_FIREBASE_*` values are present.
 
 - Email/password sign-in and account creation are supported
 - **Continue with GitHub** is also supported
+- **Forgot password?** sends a Firebase password-reset email link
 - Google sign-in and preview sessions are not included
 - Signed-in users get a real **ID token**
 - API calls attach it as `Authorization: Bearer …`
