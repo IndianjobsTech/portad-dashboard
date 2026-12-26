@@ -206,6 +206,104 @@ describe("network failure handling", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("times out JSON response bodies that stall after headers arrive", async () => {
+    vi.useFakeTimers();
+    mockedGetAuthToken.mockResolvedValue("token-slow-body");
+
+    let requestSignal: AbortSignal | undefined;
+
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      requestSignal = init?.signal ?? undefined;
+
+      return Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              requestSignal?.addEventListener(
+                "abort",
+                () => {
+                  controller.error(
+                    new DOMException(
+                      "The operation was aborted.",
+                      "AbortError",
+                    ),
+                  );
+                },
+                { once: true },
+              );
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const promise = fetchJobs();
+    const assertion = expect(promise).rejects.toMatchObject({
+      name: "JobsApiError",
+      code: "TIMEOUT",
+      network: true,
+      message: "The backend took too long to respond — retry.",
+    });
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    await assertion;
+
+    expect(requestSignal?.aborted).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("times out artifact response bodies that stall after headers arrive", async () => {
+    vi.useFakeTimers();
+    mockedGetAuthToken.mockResolvedValue("token-slow-artifact");
+
+    let requestSignal: AbortSignal | undefined;
+
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      requestSignal = init?.signal ?? undefined;
+
+      return Promise.resolve(
+        new Response(
+          new ReadableStream<Uint8Array>({
+            start(controller) {
+              requestSignal?.addEventListener(
+                "abort",
+                () => {
+                  controller.error(
+                    new DOMException(
+                      "The operation was aborted.",
+                      "AbortError",
+                    ),
+                  );
+                },
+                { once: true },
+              );
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const promise = downloadJobArtifact("job-1");
+    const assertion = expect(promise).rejects.toMatchObject({
+      name: "JobsApiError",
+      code: "TIMEOUT",
+      network: true,
+      message: "The backend took too long to respond — retry.",
+    });
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    await assertion;
+
+    expect(requestSignal?.aborted).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("classifies a failed request as reachable when the health probe succeeds", async () => {
     mockedGetAuthToken.mockResolvedValue("token-reachable");
     const fetchMock = vi
