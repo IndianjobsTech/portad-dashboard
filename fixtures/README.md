@@ -39,5 +39,5 @@ validated by `tests/unit/test_neutral_fixtures.py`:
 
 ```text
 fixtures/neutral/minimum-entity-model/
-└── entities.json            
-# complete synthetic dataset across all 19 EntityTypes
+└── entities.json   # complete synthetic dataset across all 19 EntityTypes
+```

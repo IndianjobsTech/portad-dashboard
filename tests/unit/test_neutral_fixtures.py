@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from portad.model import EntityType, parse_entity
+from portad.validation.structural import check_references
 
 FIXTURE_PATH = (
     Path(__file__).resolve().parents[2]
@@ -27,3 +28,7 @@ def test_minimum_neutral_entity_fixture_parses_and_covers_all_types() -> None:
 
     assert present_types == expected_types
     assert all(entity.source.source_id for entity in parsed)
+
+    checked_count, issues = check_references([("entities.json", item) for item in raw_entities])
+    assert checked_count > 0
+    assert issues == []
