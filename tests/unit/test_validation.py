@@ -78,10 +78,13 @@ def test_dangling_parent_is_an_error(tmp_path: Path) -> None:
     root = _package(tmp_path / "p.portad", {"pages.json": [page]}, {"page": 1})
     report = validate_package(root)
     assert not report.ok
-    assert any(
-        issue.code == "UNRESOLVED_REFERENCE" and "parent_id" in issue.message
+    parent_issues = [
+        issue
         for issue in report.errors
-    )
+        if issue.code == "UNRESOLVED_REFERENCE" and "parent_id" in issue.message
+    ]
+    assert len(parent_issues) == 1
+    assert len(report.errors) == 1
 
 
 def test_dangling_relation_ends_are_an_error(tmp_path: Path) -> None:
@@ -169,3 +172,90 @@ def test_manifest_objects_still_checked_before_integrity(tmp_path: Path) -> None
     assert not report.ok
     codes = {issue.code for issue in report.errors}
     assert "INTEGRITY" in codes
+
+
+def test_self_referential_parent_id_is_an_error(tmp_path: Path) -> None:
+    page_id = new_id("page")
+    page = _entity("page", entity_id=page_id, parent_id=page_id)
+    root = _package(tmp_path / "p.portad", {"pages.json": [page]}, {"page": 1})
+    report = validate_package(root)
+    assert not report.ok
+    assert len(report.errors) == 1
+    assert report.errors[0].code == "SELF_REFERENCE"
+
+
+def test_dangling_relationship_fields_are_errors(tmp_path: Path) -> None:
+    page = _entity("page")
+    team = _entity("team", member_ids=[new_id("user")])
+    task = _entity("task", assignee_ids=[new_id("user")])
+    comment = _entity("comment", title="", parent_id=page["id"], thread_id=new_id("comment"))
+    activity = _entity(
+        "activity",
+        title="",
+        actor_id=new_id("user"),
+        target_id=new_id("page"),
+        action="created",
+    )
+    root = _package(
+        tmp_path / "p.portad",
+        {
+            "pages.json": [page],
+            "teams.json": [team],
+            "tasks.json": [task],
+            "comments.json": [comment],
+            "activities.json": [activity],
+        },
+        {"page": 1, "team": 1, "task": 1, "comment": 1, "activity": 1},
+    )
+    report = validate_package(root)
+    assert not report.ok
+    messages = "\n".join(issue.message for issue in report.errors)
+    assert "member_ids[]" in messages
+    assert "assignee_ids[]" in messages
+    assert "thread_id" in messages
+    assert "activity.actor_id" in messages
+    assert "activity.target_id" in messages
+
+
+def test_resolved_extended_relationships_pass(tmp_path: Path) -> None:
+    user = _entity("user", title="Ada")
+    page = _entity("page")
+    thread_root = _entity("comment", title="", parent_id=page["id"])
+    reply = _entity("comment", title="", parent_id=page["id"], thread_id=thread_root["id"])
+    team = _entity("team", title="Eng", member_ids=[user["id"]])
+    task = _entity("task", title="Ship", assignee_ids=[user["id"]])
+    activity = _entity(
+        "activity",
+        title="",
+        actor_id=user["id"],
+        target_id=page["id"],
+        action="commented",
+    )
+    relation = _entity(
+        "relation",
+        title="",
+        **{"from": task["id"], "to": page["id"], "relation_type": "references"},
+    )
+    root = _package(
+        tmp_path / "p.portad",
+        {
+            "users.json": [user],
+            "pages.json": [page],
+            "comments.json": [thread_root, reply],
+            "teams.json": [team],
+            "tasks.json": [task],
+            "activities.json": [activity],
+            "relations.json": [relation],
+        },
+        {
+            "user": 1,
+            "page": 1,
+            "comment": 2,
+            "team": 1,
+            "task": 1,
+            "activity": 1,
+            "relation": 1,
+        },
+    )
+    report = validate_package(root)
+    assert report.ok, [issue.message for issue in report.errors]

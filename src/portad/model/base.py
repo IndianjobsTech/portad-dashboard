@@ -30,12 +30,24 @@ class SourceRef(BaseModel):
             raise ValueError("provider must be a lowercase slug (e.g. 'notion')")
         return value
 
+    @field_validator("source_id")
+    @classmethod
+    def _non_empty_source_id(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("source_id must be a non-empty provider identifier (Spec §4.2)")
+        return value
+
     @field_validator("adapter")
     @classmethod
     def _adapter_version(cls, value: str | None) -> str | None:
         if value is not None and not _ADAPTER_RE.match(value):
             raise ValueError("adapter must look like 'name@semver' (e.g. 'notion@0.1.0')")
         return value
+
+    @field_validator("exported_at", mode="before")
+    @classmethod
+    def _naive_exported_at_as_utc(cls, value: object) -> object:
+        return _ensure_utc(value)
 
 
 def _ensure_utc(value: object) -> object:
