@@ -31,3 +31,21 @@ fixtures/
         ├── attachments/
         └── expected.portad/    # golden package for fixture tests
 ```
+## Neutral Entity Model — `fixtures/neutral/minimum-entity-model/`
+
+Representative synthetic examples covering all 19 closed entity types defined in
+PortaD Spec v0.1 (§5.2) and portable rich text / plain text content (§8),
+validated by `tests/unit/test_neutral_fixtures.py`:
+
+Covers: root `workspace`, `user` (standard and redacted email), `team`, `folder`,
+`project`, `collection`, `page` (`portad-richtext`), `document` (`plain`),
+`database` (with `custom_field` and `unsupported_custom_field`),
+`database_record`, `task`, `comment`, `attachment` (illustrative 0-byte
+placeholder metadata with matching empty-file SHA-256), `tag`, `relation`
+(core vocabulary and `custom:` extension), `activity`, `permission`, and
+`external_reference`.
+
+```text
+fixtures/neutral/minimum-entity-model/
+└── entities.json   # complete synthetic dataset across all 19 EntityTypes
+```
