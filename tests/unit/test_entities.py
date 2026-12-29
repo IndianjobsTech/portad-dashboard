@@ -370,6 +370,121 @@ def test_comment_requires_parent() -> None:
         parse_entity(data)
 
 
+@pytest.mark.parametrize(
+    ("entity_type", "field"),
+    [
+        ("custom_field", "name"),
+        ("custom_field", "field_type"),
+        ("database", "schema"),
+        ("database_record", "database_id"),
+        ("comment", "parent_id"),
+        ("attachment", "filename"),
+        ("attachment", "parent_id"),
+        ("relation", "from"),
+        ("relation", "to"),
+        ("relation", "relation_type"),
+        ("activity", "actor_id"),
+        ("activity", "target_id"),
+        ("activity", "action"),
+        ("permission", "subject"),
+        ("permission", "object"),
+        ("permission", "role"),
+        ("permission", "access"),
+        ("external_reference", "url"),
+    ],
+)
+def test_required_entity_fields_are_enforced(entity_type: str, field: str) -> None:
+    data = _base(entity_type)
+    extras = {
+        "custom_field": {"name": "Priority", "field_type": "select"},
+        "database": {"schema": []},
+        "database_record": {"database_id": new_id("database")},
+        "comment": {"parent_id": new_id("task")},
+        "attachment": {
+            "filename": "file.pdf",
+            "parent_id": new_id("page"),
+        },
+        "relation": {
+            "from": new_id("task"),
+            "to": new_id("project"),
+            "relation_type": "belongs_to",
+        },
+        "activity": {
+            "actor_id": new_id("user"),
+            "target_id": new_id("task"),
+            "action": "updated",
+        },
+        "permission": {
+            "subject": new_id("team"),
+            "object": new_id("project"),
+            "role": "editor",
+            "access": "read_write",
+        },
+        "external_reference": {"url": "https://example.com/issue/1"},
+    }
+    data.update(extras[entity_type])
+    data.pop(field)
+    with pytest.raises(ValidationError) as exc_info:
+        parse_entity(data)
+    assert field in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("entity_type", "required_fields"),
+    [
+        ("workspace", {}),
+        ("user", {}),
+        ("team", {}),
+        ("folder", {}),
+        ("project", {}),
+        ("collection", {}),
+        ("page", {}),
+        ("document", {}),
+        ("custom_field", {"name": "Priority", "field_type": "select"}),
+        ("database", {"schema": []}),
+        ("database_record", {"database_id": new_id("database")}),
+        ("task", {}),
+        ("comment", {"parent_id": new_id("task")}),
+        ("attachment", {"filename": "file.pdf", "parent_id": new_id("page")}),
+        ("tag", {}),
+        (
+            "relation",
+            {
+                "from": new_id("task"),
+                "to": new_id("project"),
+                "relation_type": "references",
+            },
+        ),
+        (
+            "activity",
+            {
+                "actor_id": new_id("user"),
+                "target_id": new_id("task"),
+                "action": "updated",
+            },
+        ),
+        (
+            "permission",
+            {
+                "subject": new_id("team"),
+                "object": new_id("project"),
+                "role": "editor",
+                "access": "read",
+            },
+        ),
+        ("external_reference", {"url": "https://example.com/issue/1"}),
+    ],
+)
+def test_optional_entity_fields_can_be_omitted(
+    entity_type: str,
+    required_fields: dict,
+) -> None:
+    data = _base(entity_type)
+    data.update(required_fields)
+    parsed = parse_entity(data)
+    assert parsed.type == entity_type
+
+
 def test_deterministic_id_stable_and_scoped() -> None:
     first = deterministic_id("page", "notion", "src-123")
     second = deterministic_id("page", "notion", "src-123")

@@ -27,7 +27,17 @@ def test_minimum_neutral_entity_fixture_parses_and_covers_all_types() -> None:
     expected_types = {member.value for member in EntityType}
 
     assert present_types == expected_types
-    assert all(entity.source.source_id for entity in parsed)
+    ids = [item["id"] for item in raw_entities]
+    assert len(ids) == len(set(ids))
+    assert all(item["source"]["source_id"].strip() for item in raw_entities)
+    assert [entity.source.source_id for entity in parsed] == [
+        item["source"]["source_id"] for item in raw_entities
+    ]
+
+    standalone_comment = next(
+        item for item in raw_entities if item["type"] == "comment"
+    )
+    assert "thread_id" not in standalone_comment
 
     checked_count, issues = check_references([("entities.json", item) for item in raw_entities])
     assert checked_count > 0
