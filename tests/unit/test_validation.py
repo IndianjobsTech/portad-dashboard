@@ -245,7 +245,13 @@ def test_dangling_relationship_fields_are_errors(tmp_path: Path) -> None:
             "comments.json": [comment],
             "activities.json": [activity],
         },
-        {"page": 1, "team": 1, "task": 1, "comment": 1, "activity": 1},
+        {
+            "page": 1,
+            "team": 1,
+            "task": 1,
+            "comment": 1,
+            "activity": 1,
+        },
     )
     report = validate_package(root)
     assert not report.ok
