@@ -122,6 +122,7 @@ def convert_block(
         descriptor = {
             "id": attachment_id,
             "source_id": block_id,
+            "source_reference": url or f"notion:block:{block_id}",
             "url": url,
             "mime_type": mime,
             "filename": _caption(data) or block_id,

@@ -137,6 +137,10 @@ class SyntheticWorkspace:
             size=len(ATTACHMENT_PAYLOAD),
             sha256=ATTACHMENT_SHA256,
             download_status="present",
+            source_reference=f"{self.provider}:attachments/att-1",
+            storage_reference=f"attachments/{self.entity_id('attachment', 'att-1')}.pdf",
+            acquisition_status="ACQUIRED",
+            acquired_at=_stamp(),
         )
 
         page_one = self._base(

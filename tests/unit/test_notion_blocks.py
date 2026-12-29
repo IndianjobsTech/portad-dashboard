@@ -72,6 +72,8 @@ def test_image_yields_attachment_descriptor() -> None:
     assert descriptor is not None
     assert descriptor["mime_type"] == "application/pdf"
     assert descriptor["filename"] == "X"
+    assert descriptor["source_id"] == "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb99"
+    assert descriptor["source_reference"] == "https://files.example.com/x.pdf"
     assert unsupported is None
 
 

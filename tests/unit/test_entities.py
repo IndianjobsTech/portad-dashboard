@@ -109,6 +109,7 @@ def test_attachment_sha256_enforced() -> None:
             "size": 482901,
             "sha256": "nope",
             "parent_id": new_id("page"),
+            "source_reference": "notion://attachments/roadmap",
         }
     )
     with pytest.raises(ValidationError, match="sha256"):
@@ -125,10 +126,239 @@ def test_attachment_valid() -> None:
             "size": 482901,
             "sha256": "0" * 64,
             "parent_id": new_id("page"),
+            "source_reference": "notion://attachments/roadmap",
         }
     )
     attachment = parse_entity(data)
     assert attachment.download_status == "present"
+    assert attachment.acquisition_status is None
+    assert attachment.storage_reference is None
+    assert attachment.acquired_at is None
+
+
+def test_pre_issue_122_attachment_structure_remains_readable() -> None:
+    data = _base("attachment")
+    data.pop("title")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "mime_type": "application/pdf",
+            "size": 482901,
+            "sha256": "0" * 64,
+            "download_status": "present",
+            "parent_id": new_id("page"),
+        }
+    )
+    attachment = parse_entity(data)
+    assert attachment.source_reference is None
+    assert attachment.acquisition_status is None
+    assert attachment.download_status == "present"
+
+
+@pytest.mark.parametrize(
+    ("provider", "source_id"),
+    [
+        ("notion", "record-123:Files:0"),
+        ("huly", "Notion Workspace/files/Roadmap.pdf"),
+    ],
+)
+def test_legacy_provider_attachment_does_not_infer_source_reference(
+    provider: str,
+    source_id: str,
+) -> None:
+    data = _base("attachment")
+    data["source"] = {"provider": provider, "source_id": source_id}
+    data.pop("title")
+    data.update(
+        {
+            "filename": "Roadmap.pdf",
+            "mime_type": "application/pdf",
+            "size": 482901,
+            "sha256": "0" * 64,
+            "download_status": "present",
+            "parent_id": new_id("page"),
+        }
+    )
+    attachment = parse_entity(data)
+    assert attachment.source.source_id == source_id
+    assert attachment.source_reference is None
+
+
+@pytest.mark.parametrize(
+    ("status", "download_status"),
+    [
+        ("PENDING", "missing"),
+        ("IN_PROGRESS", "missing"),
+        ("ACQUIRED", "present"),
+        ("FAILED", "failed"),
+        ("UNAVAILABLE", "missing"),
+    ],
+)
+def test_acquisition_status_requires_source_reference(
+    status: str,
+    download_status: str,
+) -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "mime_type": "application/pdf",
+            "size": 482901,
+            "sha256": "0" * 64,
+            "download_status": download_status,
+            "acquisition_status": status,
+            "parent_id": new_id("page"),
+        }
+    )
+    if status == "ACQUIRED":
+        data["storage_reference"] = "attachments/roadmap.pdf"
+    with pytest.raises(ValidationError, match="source_reference"):
+        parse_entity(data)
+
+
+@pytest.mark.parametrize(
+    ("status", "download_status"),
+    [
+        ("PENDING", "missing"),
+        ("IN_PROGRESS", "missing"),
+        ("ACQUIRED", "present"),
+        ("FAILED", "failed"),
+        ("UNAVAILABLE", "missing"),
+    ],
+)
+def test_attachment_acquisition_statuses(status: str, download_status: str) -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "mime_type": "application/pdf",
+            "size": 482901,
+            "sha256": "0" * 64,
+            "parent_id": new_id("page"),
+            "source_reference": "notion://attachments/roadmap",
+            "download_status": download_status,
+            "acquisition_status": status,
+        }
+    )
+    if status == "ACQUIRED":
+        data["storage_reference"] = "attachments/roadmap.pdf"
+    attachment = parse_entity(data)
+    assert attachment.acquisition_status == status
+    assert attachment.source_reference == "notion://attachments/roadmap"
+
+
+def test_attachment_acquired_requires_storage_reference() -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "source_reference": "notion://attachments/roadmap",
+            "acquisition_status": "ACQUIRED",
+            "download_status": "present",
+            "parent_id": new_id("page"),
+        }
+    )
+    with pytest.raises(ValidationError, match="storage_reference"):
+        parse_entity(data)
+
+
+def test_attachment_source_reference_is_not_filled_from_source_id() -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "download_status": "present",
+            "parent_id": new_id("page"),
+        }
+    )
+    attachment = parse_entity(data)
+    assert attachment.source.source_id == "abc123"
+    assert attachment.source_reference is None
+
+
+def test_attachment_failed_retains_source_provenance() -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "source_reference": "notion://attachments/roadmap",
+            "acquisition_status": "FAILED",
+            "download_status": "failed",
+            "parent_id": new_id("page"),
+        }
+    )
+    attachment = parse_entity(data)
+    assert attachment.source.source_id == "abc123"
+    assert attachment.source_reference == "notion://attachments/roadmap"
+
+
+def test_attachment_optional_metadata_may_be_absent() -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "source_reference": "notion://attachments/roadmap",
+            "acquisition_status": "PENDING",
+            "download_status": "missing",
+            "parent_id": new_id("page"),
+        }
+    )
+    attachment = parse_entity(data)
+    assert attachment.mime_type is None
+    assert attachment.file_size is None
+    assert attachment.checksum is None
+    assert attachment.acquired_at is None
+
+
+def test_attachment_new_metadata_fields_validate() -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "file_name": "roadmap.pdf",
+            "media_type": "application/pdf",
+            "file_size": 482901,
+            "checksum": "A" * 64,
+            "source_reference": "notion://attachments/roadmap",
+            "original_url": "https://example.com/roadmap.pdf",
+            "storage_reference": "attachments/roadmap.pdf",
+            "acquired_at": "2026-09-24T12:00:00.000Z",
+            "acquisition_status": "ACQUIRED",
+            "download_status": "present",
+            "parent_id": new_id("page"),
+        }
+    )
+    attachment = parse_entity(data)
+    assert attachment.filename == "roadmap.pdf"
+    assert attachment.file_name == "roadmap.pdf"
+    assert attachment.media_type == "application/pdf"
+    assert attachment.file_size == 482901
+    assert attachment.checksum == "a" * 64
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"file_name": ""},
+        {"file_size": -1},
+        {"checksum": "nope"},
+        {"acquisition_status": "UNKNOWN"},
+        {"acquired_at": "not-a-timestamp"},
+    ],
+)
+def test_attachment_invalid_metadata(extra: dict) -> None:
+    data = _base("attachment")
+    data.update(
+        {
+            "filename": "roadmap.pdf",
+            "source_reference": "notion://attachments/roadmap",
+            "acquisition_status": "PENDING",
+            "download_status": "missing",
+            "parent_id": new_id("page"),
+        }
+    )
+    data.update(extra)
+    with pytest.raises(ValidationError):
+        parse_entity(data)
 
 
 def test_comment_requires_parent() -> None:

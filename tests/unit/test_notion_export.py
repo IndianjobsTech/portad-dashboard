@@ -96,6 +96,16 @@ def test_attachment_downloaded_and_verified(notion_client: NotionClient, tmp_pat
     assert attachment["filename"] == "Roadmap"
     assert attachment["size"] == len(FIXED_BINARY)
     assert attachment["sha256"] == hashlib.sha256(FIXED_BINARY).hexdigest()
+    assert attachment["file_name"] == "Roadmap"
+    assert attachment["media_type"] == "application/pdf"
+    assert attachment["file_size"] == len(FIXED_BINARY)
+    assert attachment["checksum"] == hashlib.sha256(FIXED_BINARY).hexdigest()
+    assert attachment["source_reference"]
+    assert attachment["source"]["source_id"] != attachment["source_reference"]
+    assert attachment["original_url"]
+    assert attachment["storage_reference"] == "attachments/" + attachment["id"] + ".pdf"
+    assert attachment["acquisition_status"] == "ACQUIRED"
+    assert "acquired_at" not in attachment
 
     files = list((package / "attachments").iterdir())
     assert len(files) == 1
@@ -124,6 +134,11 @@ def test_export_without_attachments(notion_client: NotionClient, tmp_path: Path)
 
     attachment = _read(package, "attachments.json")[0]
     assert attachment["download_status"] == "skipped"
+    assert attachment["acquisition_status"] == "UNAVAILABLE"
+    assert attachment["source_reference"]
+    assert attachment["source"]["source_id"] != attachment["source_reference"]
+    assert "storage_reference" not in attachment
+    assert "acquired_at" not in attachment
     assert not (package / "attachments").exists()
     assert validate_package(package).ok
 

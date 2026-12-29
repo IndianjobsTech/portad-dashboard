@@ -175,7 +175,9 @@ def record_property(
                     {
                         "name": item.get("name") or f"file-{index}",
                         "url": url,
+                        "source_id": record_uuid,
                         "source_key": f"{record_uuid}:{prop_key}:{index}",
+                        "source_reference": url,
                     }
                 )
         return result
