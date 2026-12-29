@@ -27,6 +27,7 @@ from .entities import (
 )
 from .enums import (
     AdapterDirection,
+    AttachmentAcquisitionStatus,
     CompatibilityClass,
     DownloadStatus,
     EntityType,
@@ -42,6 +43,7 @@ __all__ = [
     "Activity",
     "AdapterDirection",
     "AnyEntity",
+    "AttachmentAcquisitionStatus",
     "Attachment",
     "Collection",
     "Comment",

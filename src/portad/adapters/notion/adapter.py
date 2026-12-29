@@ -25,6 +25,7 @@ from portad.model import (
     CustomField,
     Database,
     DatabaseRecord,
+    DownloadStatus,
     Manifest,
     ManifestOrigin,
     Page,
@@ -86,6 +87,11 @@ def _write_entities(
         return
     stem = _STEM[entity_type]
     dumped = [entity.model_dump(mode="json", by_alias=True) for entity in entities]
+    if entity_type == "attachment":
+        dumped = [
+            {key: value for key, value in payload.items() if value is not None}
+            for payload in dumped
+        ]
     if entity_type == "database_record" or len(dumped) >= _SHARD_THRESHOLD:
         # Spec Â§2.2: records live under records/; 10k+ entities MUST be JSONL.
         chunks = [dumped[i : i + _SHARD_THRESHOLD] for i in range(0, len(dumped), _SHARD_THRESHOLD)]
@@ -288,10 +294,10 @@ class NotionAdapter(SourceAdapterBase):
         writer.write_checksums()
 
         stats = Counter(entity.download_status for entity in attachment_entities)
-        if stats.get("failed"):
-            warnings.append(f"{stats['failed']} attachments failed to download")
-        if stats.get("skipped"):
-            warnings.append(f"{stats['skipped']} attachments skipped")
+        if stats.get(DownloadStatus.FAILED):
+            warnings.append(f"{stats[DownloadStatus.FAILED]} attachments failed to download")
+        if stats.get(DownloadStatus.SKIPPED):
+            warnings.append(f"{stats[DownloadStatus.SKIPPED]} attachments skipped")
 
         return {
             "objects": counts,
@@ -506,7 +512,9 @@ class NotionAdapter(SourceAdapterBase):
                         "filename": att["name"],
                         "mime_type": "application/octet-stream",
                         "parent_id": portad_id,
-                        "source_id": att["source_key"],
+                        "source_id": att["source_id"],
+                        "source_reference": att["source_reference"],
+                        "original_url": att["url"] or None,
                         "created_at": created,
                         "updated_at": updated,
                     }
@@ -647,18 +655,33 @@ class NotionAdapter(SourceAdapterBase):
                     reused += 1
                 else:
                     writer.write_bytes(f"attachments/{item['id']}{extension}", data)
+                storage_reference = f"attachments/{item['id']}{extension}"
+                acquisition_status = "ACQUIRED"
+                acquired_at = None
             else:
                 digest = "0" * 64
                 size = 0
+                storage_reference = None
+                acquired_at = None
+                acquisition_status = "FAILED" if status == "failed" else "UNAVAILABLE"
 
             entities.append(
                 Attachment(
                     id=item["id"],
                     filename=_safe_filename(item["filename"]),
+                    file_name=_safe_filename(item["filename"]),
                     mime_type=item["mime_type"],
+                    media_type=item["mime_type"],
                     size=size,
+                    file_size=size,
                     sha256=digest,
+                    checksum=digest,
                     download_status=status,  # type: ignore[arg-type]
+                    acquisition_status=acquisition_status,  # type: ignore[arg-type]
+                    source_reference=item["source_reference"],
+                    original_url=item["url"] or None,
+                    storage_reference=storage_reference,
+                    acquired_at=acquired_at,
                     parent_id=item["parent_id"],
                     created_at=item["created_at"],
                     updated_at=item["updated_at"],

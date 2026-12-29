@@ -73,6 +73,45 @@ def test_duplicate_ids_are_an_error(tmp_path: Path) -> None:
     assert any(issue.code == "DUPLICATE_ID" for issue in report.errors)
 
 
+def test_duplicate_attachment_ids_are_an_error(tmp_path: Path) -> None:
+    attachment = _entity(
+        "attachment",
+        title="",
+        filename="x.pdf",
+        source_reference="notion://attachments/x",
+        parent_id=new_id("page"),
+    )
+    root = _package(
+        tmp_path / "p.portad",
+        {"attachments.json": [attachment, dict(attachment)]},
+        {"attachment": 2},
+    )
+    report = validate_package(root)
+    assert not report.ok
+    assert any(issue.code == "DUPLICATE_ID" for issue in report.errors)
+
+
+def test_legacy_attachment_package_loads(tmp_path: Path) -> None:
+    page = _entity("page")
+    attachment = _entity(
+        "attachment",
+        title="",
+        filename="x.pdf",
+        mime_type="application/pdf",
+        size=4,
+        sha256="0" * 64,
+        download_status="present",
+        parent_id=page["id"],
+    )
+    root = _package(
+        tmp_path / "legacy.portad",
+        {"pages.json": [page], "attachments.json": [attachment]},
+        {"page": 1, "attachment": 1},
+    )
+    report = validate_package(root)
+    assert report.ok, [issue.message for issue in report.errors]
+
+
 def test_dangling_parent_is_an_error(tmp_path: Path) -> None:
     page = _entity("page", parent_id=new_id("page"))
     root = _package(tmp_path / "p.portad", {"pages.json": [page]}, {"page": 1})
@@ -142,6 +181,7 @@ def test_resolved_package_passes_level_2(tmp_path: Path) -> None:
         size=4,
         sha256="0" * 64,
         parent_id=parent["id"],
+        source_reference="notion://attachments/x",
     )
     page_with_image = _entity(
         "page",

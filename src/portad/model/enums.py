@@ -47,6 +47,16 @@ class DownloadStatus(StrEnum):
     FAILED = "failed"
 
 
+class AttachmentAcquisitionStatus(StrEnum):
+    """Attachment acquisition lifecycle, independent of legacy download status."""
+
+    PENDING = "PENDING"
+    IN_PROGRESS = "IN_PROGRESS"
+    ACQUIRED = "ACQUIRED"
+    FAILED = "FAILED"
+    UNAVAILABLE = "UNAVAILABLE"
+
+
 class RelationType(StrEnum):
     """Core relation vocabulary (Spec §6.1)."""
 

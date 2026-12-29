@@ -177,6 +177,11 @@ def test_roundtrip_preserves_titles_and_status(notion_client, tmp_path: Path) ->
     attachment = next(e for e in entities if e["type"] == "attachment")
     assert attachment["download_status"] == "present"
     assert attachment["size"] > 0
+    # read_workspace() reads Huly files; it does not claim an acquisition into a PortaD package.
+    assert attachment["source_reference"].startswith("Notion Workspace/files/")
+    assert "storage_reference" not in attachment
+    assert "acquisition_status" not in attachment
+    assert "acquired_at" not in attachment
 
 
 def test_roundtrip_hierarchy(notion_client, tmp_path: Path) -> None:

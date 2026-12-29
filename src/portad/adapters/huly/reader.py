@@ -234,9 +234,16 @@ def read_workspace(root: Path) -> list[dict[str, Any]]:
                         mime_type=_MIME_BY_SUFFIX.get(
                             binary.suffix.lower(), "application/octet-stream"
                         ),
+                        file_name=binary.name,
+                        media_type=_MIME_BY_SUFFIX.get(
+                            binary.suffix.lower(), "application/octet-stream"
+                        ),
                         size=len(data),
+                        file_size=len(data),
                         sha256=hashlib.sha256(data).hexdigest(),
+                        checksum=hashlib.sha256(data).hexdigest(),
                         download_status="present",
+                        source_reference=relative,
                     )
                 )
 

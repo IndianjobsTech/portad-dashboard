@@ -8,7 +8,12 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 
 from .base import PortaDEntity
-from .enums import EntityType, is_valid_relation_type
+from .enums import (
+    AttachmentAcquisitionStatus,
+    DownloadStatus,
+    EntityType,
+    is_valid_relation_type,
+)
 from .richtext import PortableContent
 from .timestamps import RFC3339UTC
 
@@ -131,19 +136,127 @@ class Comment(PortaDEntity):
 class Attachment(PortaDEntity):
     type: Literal["attachment"] = "attachment"
     filename: str
-    mime_type: str
-    size: int = Field(ge=0)
-    sha256: str
-    download_status: Literal["present", "missing", "skipped", "failed"] = "present"
+    file_name: str | None = None
+    mime_type: str | None = None
+    media_type: str | None = None
+    size: int | None = Field(default=None, ge=0)
+    file_size: int | None = Field(default=None, ge=0)
+    sha256: str | None = None
+    checksum: str | None = None
+    source_reference: str | None = None
+    original_url: str | None = None
+    storage_reference: str | None = None
+    acquired_at: RFC3339UTC | None = None
+    # Optional so legacy package attachments without Issue #122 metadata remain readable.
+    # Newly constructed/adapted records must populate one of the five enum values.
+    acquisition_status: AttachmentAcquisitionStatus | None = None
+    download_status: DownloadStatus = DownloadStatus.PRESENT
     parent_id: str  # owning entity (Spec §9)
 
-    @field_validator("sha256")
+    @model_validator(mode="before")
     @classmethod
-    def _sha256_hex(cls, value: str) -> str:
+    def _compatibility_fields(cls, value: Any) -> Any:
+        if not isinstance(value, dict):
+            return value
+        data = dict(value)
+
+        if "file_name" not in data and "filename" in data:
+            data["file_name"] = data["filename"]
+        if "filename" not in data and "file_name" in data:
+            data["filename"] = data["file_name"]
+        if "media_type" not in data and "mime_type" in data:
+            data["media_type"] = data["mime_type"]
+        if "mime_type" not in data and "media_type" in data:
+            data["mime_type"] = data["media_type"]
+        if "file_size" not in data and "size" in data:
+            data["file_size"] = data["size"]
+        if "size" not in data and "file_size" in data:
+            data["size"] = data["file_size"]
+        if "checksum" not in data and "sha256" in data:
+            data["checksum"] = data["sha256"]
+        if "sha256" not in data and "checksum" in data:
+            data["sha256"] = data["checksum"]
+
+        if "download_status" not in data:
+            if "acquisition_status" in data:
+                data["download_status"] = {
+                    "PENDING": "missing",
+                    "IN_PROGRESS": "missing",
+                    "ACQUIRED": "present",
+                    "FAILED": "failed",
+                    "UNAVAILABLE": "missing",
+                }[str(data["acquisition_status"])]
+            else:
+                data["download_status"] = "present"
+
+        return data
+
+    @field_validator("filename", "file_name", "source_reference", "storage_reference")
+    @classmethod
+    def _required_text(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("must be a non-empty string")
+        return value
+
+    @field_validator("sha256", "checksum")
+    @classmethod
+    def _sha256_hex(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         normalized = value.lower()
         if len(normalized) != 64 or any(c not in "0123456789abcdef" for c in normalized):
             raise ValueError("sha256 must be 64 lowercase hex characters (Spec §9)")
         return normalized
+
+    @field_validator("acquired_at", mode="before")
+    @classmethod
+    def _naive_acquired(cls, value: object) -> object:
+        return _naive_utc(value)
+
+    @model_validator(mode="after")
+    def _check_attachment_metadata(self) -> Attachment:
+        if not self.filename.strip():
+            raise ValueError("filename must be a non-empty string")
+        if self.file_name is not None and self.file_name != self.filename:
+            raise ValueError("file_name and filename must match")
+        if (
+            self.media_type is not None
+            and self.mime_type is not None
+            and self.media_type != self.mime_type
+        ):
+            raise ValueError("media_type and mime_type must match")
+        if self.file_size is not None and self.size is not None and self.file_size != self.size:
+            raise ValueError("file_size and size must match")
+        if self.checksum is not None and self.sha256 is not None and self.checksum != self.sha256:
+            raise ValueError("checksum and sha256 must match")
+
+        if self.source.source_id is None or not self.source.source_id.strip():
+            raise ValueError("source.source_id must be a non-empty original source identifier")
+        if self.acquisition_status is not None:
+            if self.source_reference is None or not self.source_reference.strip():
+                raise ValueError("source_reference is required for acquisition_status")
+
+        if self.acquisition_status == AttachmentAcquisitionStatus.ACQUIRED:
+            if self.storage_reference is None or not self.storage_reference.strip():
+                raise ValueError("ACQUIRED attachment must have a storage_reference")
+        elif self.acquired_at is not None:
+            raise ValueError("acquired_at is only valid for ACQUIRED attachments")
+
+        if self.acquisition_status is not None:
+            legacy = {
+                AttachmentAcquisitionStatus.PENDING: {DownloadStatus.MISSING},
+                AttachmentAcquisitionStatus.IN_PROGRESS: {DownloadStatus.MISSING},
+                AttachmentAcquisitionStatus.ACQUIRED: {DownloadStatus.PRESENT},
+                AttachmentAcquisitionStatus.FAILED: {DownloadStatus.FAILED},
+                AttachmentAcquisitionStatus.UNAVAILABLE: {
+                    DownloadStatus.MISSING,
+                    DownloadStatus.SKIPPED,
+                },
+            }
+            if self.download_status not in legacy[self.acquisition_status]:
+                raise ValueError("acquisition_status and download_status are contradictory")
+
+        return self
 
 
 class Tag(PortaDEntity):

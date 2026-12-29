@@ -19,7 +19,7 @@ class SourceRef(BaseModel):
     """Required provenance on every entity (Spec §4.2) — the traceability anchor."""
 
     provider: str
-    source_id: str
+    source_id: str = Field(min_length=1)
     adapter: str | None = None
     exported_at: RFC3339UTC | None = None
 
