@@ -310,7 +310,7 @@
     "title": "spec-v0.1-diagram.png",
     "filename": "spec-v0.1-diagram.png",
     "mime_type": "image/png",
-    "size": 24576,
+    "size": 0,
     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "download_status": "present",
     "parent_id": "page_01J8X000000000000000000008",
@@ -320,7 +320,9 @@
       "provider": "notion",
       "source_id": "att-001"
     },
-    "metadata": {},
+    "metadata": {
+      "note": "Illustrative 0-byte placeholder attachment metadata (SHA-256 matches empty payload)."
+    },
     "custom_fields": []
   },
   {
@@ -411,7 +413,7 @@
     "id": "external_reference_01J8X000000000000000000021",
     "type": "external_reference",
     "title": "GitHub Issue #115 — Minimum Neutral Entity Model",
-    "url": "https://github.com",
+    "url": "https://github.com/IndianjobsTech/portad-dashboard/issues/115",
     "created_at": "2026-09-15T11:20:00.000Z",
     "updated_at": "2026-09-15T11:20:00.000Z",
     "parent_id": "task_01J8X000000000000000000013",
@@ -422,4 +424,5 @@
     "metadata": {},
     "custom_fields": []
   }
+
 ]
