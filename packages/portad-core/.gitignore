@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Environments
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# PortaD local state (checkpoints, logs) — never committed
+.portad/
+*.portad.zip
+
+# Secrets & cloud credentials — never commit
+.env
+.env.*
+serviceAccount*.json
+*firebase-adminsdk-*.json
+.vercel/
+.railway/

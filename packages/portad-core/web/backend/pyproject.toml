@@ -1,0 +1,39 @@
+[project]
+name = "portad-backend"
+version = "0.1.0"
+description = "FastAPI backend service for the PortaD Dashboard"
+readme = "README.md"
+authors = [
+    { name = "dileep kumar", email = "132765264+Dileep3015@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.13.0",
+    "fastapi>=0.168.0",
+    "firebase-admin>=6.8.0",
+    "httpx>=0.29.0",
+    "portad",
+    "psycopg[binary]>=3.2.0",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0.0",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[project.scripts]
+portad-backend = "portad_backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.24,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.uv.sources]
+portad = { path = "vendor/portad-0.1.0-py3-none-any.whl" }
+
