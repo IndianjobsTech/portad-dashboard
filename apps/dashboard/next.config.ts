@@ -1,16 +1,8 @@
 import type { NextConfig } from "next";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
-  },
-
-  turbopack: {
-    root: workspaceRoot,
   },
 
   allowedDevOrigins: ["10.96.147.214"],

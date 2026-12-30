@@ -2,7 +2,7 @@
 
 # dependencies
 node_modules/
-.pnp
+/.pnp
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -18,7 +18,7 @@ coverage/
 out/
 
 # production
-build/
+/build
 
 # misc
 .DS_Store
