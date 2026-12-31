@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 import yaml
@@ -19,6 +21,18 @@ def _export(notion_client, tmp_path: Path) -> Path:
     writer.create()
     NotionAdapter(notion_client).export({"attachments": True}, writer)
     return root
+
+
+_MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+
+
+def _link_targets(text: str, host: str) -> list[str]:
+    targets: list[str] = []
+    for href in _MARKDOWN_LINK.findall(text):
+        parsed = urlsplit(href)
+        if parsed.scheme == "https" and parsed.hostname == host:
+            targets.append(href)
+    return targets
 
 
 def test_sanitize_windows_unsafe_names() -> None:
@@ -119,8 +133,10 @@ def test_import_generates_uif_workspace(notion_client, tmp_path: Path) -> None:
     # nested page became a child document in the same-named folder
     child = output / "Notion Workspace" / "Project Roadmap" / "Milestones.md"
     assert child.is_file(), sorted((output / "Notion Workspace").rglob("*"))
-    # child_page link rendered as an inline link
-    assert "https://www.notion.so/" in doc_text
+    # child_page link rendered as an inline link to the exact Notion page
+    assert _link_targets(doc_text, "www.notion.so") == [
+        "https://www.notion.so/aaaaaaaaaaaa4aaa8aaaaaaaaaaaaaa03"
+    ]
 
     # --- attachment --------------------------------------------------------
     copied = output / "Notion Workspace" / "files" / "Roadmap.pdf"
@@ -134,6 +150,13 @@ def test_import_generates_uif_workspace(notion_client, tmp_path: Path) -> None:
     assert report["classes"]["failed"] == 0
     assert report["files_written"] == summary["files_written"]
     assert summary["projects"] == 1
+
+
+def test_link_target_check_rejects_lookalike_host() -> None:
+    lookalike = "[Milestones](https://www.notion.so.evil.example/abc)"
+    plain_text = "https://www.notion.so/abc"
+    assert _link_targets(lookalike, "www.notion.so") == []
+    assert _link_targets(plain_text, "www.notion.so") == []
 
 
 def test_subissue_numbering(notion_client, tmp_path: Path) -> None:
