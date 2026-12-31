@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contribution and development workflow
+    url: https://github.com/IndianjobsTech/PortaD/blob/main/CONTRIBUTING.md
+    about: Read the contribution guide before opening a task or pull request.
+  - name: Production readiness and delivery plan
+    url: https://github.com/IndianjobsTech/PortaD/blob/main/docs/PRODUCTION_READINESS_PLAN_2026-12-15.md
+    about: Review release scope, acceptance gates, and the delivery timeline.
+  - name: Security policy
+    url: https://github.com/IndianjobsTech/PortaD/security/policy
+    about: Report vulnerabilities privately; do not disclose them in public issues.

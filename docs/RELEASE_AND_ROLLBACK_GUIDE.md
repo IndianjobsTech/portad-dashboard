@@ -193,7 +193,7 @@ The dashboard includes built-in resilience mechanisms to prevent full-page crash
 | --- | --- | --- | --- |
 | **Production Deployment (Frontend)** | `@IndianjobsTech` (Vercel Owner) | `@Dileep3015` (Delivery Lead) | Merging approved PRs to `main`, verifying Vercel build promotion, and updating baseline record (§3.3) |
 | **Frontend Rollback (Vercel & Git)** | `@IndianjobsTech` (Vercel CLI/UI) | `@Dileep3015` (Revert PR Approval) / `@sathwiktumma18` (Local Revert Test) | Executing Vercel Instant Rollback / CLI rollback, reviewing revert PRs, and running pre-revert checks |
-| **Backend & Core Rollback (Railway)** | `@IndianjobsTech` (Railway Owner) | `@Dileep3015` (Backend/Core Lead) | Managing `backend/` & `IndianjobsTech/PortaD` Railway rollbacks per `docs/CORE_RELEASE_AND_OPERATIONS_GUIDE.md` |
+| **Backend & Core Rollback (Railway)** | `@IndianjobsTech` (Railway Owner) | `@Dileep3015` (Backend/Core Lead) | Managing `apps/backend/` & `IndianjobsTech/PortaD` Railway rollbacks per `docs/CORE_RELEASE_AND_OPERATIONS_GUIDE.md` |
 | **Credential & Secret Rotation** | `@IndianjobsTech` (Account Owner) | `@Dileep3015` (Break-Glass Backup — see §6.2) | Revoking and rotating exposed environment secrets across platform consoles |
 | **Incident Coordination & Verification** | `@Dileep3015` (Incident Lead) | `@sathwiktumma18`, `@k1j-kavitha`, `@nandinireddy3737`, `@GudaGangothri` | Cross-repo coordination, tracking issue updates, ordered post-rollback checks (§4.1), and smoke validation |
 

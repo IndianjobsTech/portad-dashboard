@@ -246,4 +246,4 @@ Implemented locally:
 - Other targets still validate packages locally. Workspace/user CRUD endpoints, RBAC, invitations, and audit events are future implementation work.
 - A job fails after 3 attempts. Retry and resume return `409` when no attempts remain.
 - Uploads are rate limited to 10 jobs per 10 minutes for each user (`PORTAD_JOB_UPLOAD_LIMIT` and `PORTAD_JOB_UPLOAD_WINDOW_SECONDS`). Extra uploads return `429`.
-- The backend installs the `portad` Core package from the vendored wheel at `backend/vendor/portad-0.1.0-py3-none-any.whl`. Build a new wheel from the PortaD repo root with `uv build --wheel --out-dir <backend>/vendor` when Core changes. Railway cannot fetch the private repo over Git.
+- The backend installs the `portad` Core package from the vendored wheel at `apps/backend/vendor/portad-0.1.0-py3-none-any.whl`. Build a new wheel from `packages/portad-core` with `uv build --wheel --out-dir apps/backend/vendor` when Core changes. Railway cannot fetch the private repo over Git.
