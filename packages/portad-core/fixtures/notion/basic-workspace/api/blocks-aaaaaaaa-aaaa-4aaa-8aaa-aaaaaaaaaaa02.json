@@ -1,0 +1,43 @@
+{
+  "object": "list",
+  "results": [
+    {
+      "object": "block",
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb06",
+      "type": "to_do",
+      "has_children": false,
+      "to_do": {
+        "checked": true,
+        "rich_text": [
+          {
+            "type": "text",
+            "plain_text": "Ship it",
+            "href": null,
+            "annotations": { "bold": false, "color": "default" },
+            "text": { "content": "Ship it", "link": null }
+          }
+        ]
+      }
+    },
+    {
+      "object": "block",
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb07",
+      "type": "paragraph",
+      "has_children": false,
+      "paragraph": {
+        "rich_text": [
+          {
+            "type": "text",
+            "plain_text": "Record body",
+            "href": null,
+            "annotations": { "bold": false, "color": "default" },
+            "text": { "content": "Record body", "link": null }
+          }
+        ]
+      }
+    }
+  ],
+  "has_more": false,
+  "next_cursor": null,
+  "next_page": null
+}

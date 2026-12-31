@@ -1,0 +1,427 @@
+[
+  {
+    "id": "workspace_01J8X000000000000000000001",
+    "type": "workspace",
+    "title": "Acme Engineering Workspace",
+    "created_at": "2026-09-01T08:00:00.000Z",
+    "updated_at": "2026-09-24T10:00:00.000Z",
+    "parent_id": null,
+    "source": {
+      "provider": "notion",
+      "source_id": "ws-acme-001",
+      "adapter": "notion@0.1.0",
+      "exported_at": "2026-09-25T09:00:00.000Z"
+    },
+    "metadata": {
+      "plan": "enterprise"
+    },
+    "custom_fields": []
+  },
+  {
+    "id": "user_01J8X000000000000000000002",
+    "type": "user",
+    "title": "Aarav Sharma",
+    "email": "aarav@example.org",
+    "created_at": "2026-09-01T08:05:00.000Z",
+    "updated_at": "2026-09-01T08:05:00.000Z",
+    "parent_id": "workspace_01J8X000000000000000000001",
+    "source": {
+      "provider": "notion",
+      "source_id": "usr-001",
+      "adapter": "notion@0.1.0"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "user_01J8X000000000000000000003",
+    "type": "user",
+    "title": "Redacted External Guest",
+    "email": null,
+    "created_at": "2026-09-02T09:00:00.000Z",
+    "updated_at": "2026-09-02T09:00:00.000Z",
+    "parent_id": "workspace_01J8X000000000000000000001",
+    "source": {
+      "provider": "notion",
+      "source_id": "usr-002"
+    },
+    "metadata": {
+      "redacted": true
+    },
+    "custom_fields": []
+  },
+  {
+    "id": "team_01J8X000000000000000000004",
+    "type": "team",
+    "title": "Core Platform Team",
+    "member_ids": [
+      "user_01J8X000000000000000000002",
+      "user_01J8X000000000000000000003"
+    ],
+    "created_at": "2026-09-02T10:00:00.000Z",
+    "updated_at": "2026-09-10T11:30:00.000Z",
+    "parent_id": "workspace_01J8X000000000000000000001",
+    "source": {
+      "provider": "notion",
+      "source_id": "team-core-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "folder_01J8X000000000000000000005",
+    "type": "folder",
+    "title": "Product Specifications",
+    "created_at": "2026-09-03T09:15:00.000Z",
+    "updated_at": "2026-09-03T09:15:00.000Z",
+    "parent_id": "workspace_01J8X000000000000000000001",
+    "source": {
+      "provider": "notion",
+      "source_id": "fld-specs-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "project_01J8X000000000000000000006",
+    "type": "project",
+    "title": "PortaD Migration Pilot",
+    "created_at": "2026-09-04T10:00:00.000Z",
+    "updated_at": "2026-09-20T16:45:00.000Z",
+    "parent_id": "folder_01J8X000000000000000000005",
+    "source": {
+      "provider": "notion",
+      "source_id": "prj-pilot-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "collection_01J8X000000000000000000007",
+    "type": "collection",
+    "title": "Sprint 9 Deliverables",
+    "created_at": "2026-09-05T08:30:00.000Z",
+    "updated_at": "2026-09-05T08:30:00.000Z",
+    "parent_id": "project_01J8X000000000000000000006",
+    "source": {
+      "provider": "notion",
+      "source_id": "col-sprint9-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "page_01J8X000000000000000000008",
+    "type": "page",
+    "title": "Architecture Overview",
+    "content": {
+      "format": "portad-richtext",
+      "value": [
+        {
+          "type": "heading",
+          "level": 1,
+          "spans": [
+            { "text": "PortaD Neutral Model Architecture", "marks": [] }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "spans": [
+            { "text": "Every entity follows ", "marks": [] },
+            { "text": "Spec v0.1", "marks": [{ "type": "bold" }] },
+            { "text": " with deterministic ULIDs.", "marks": [] }
+          ]
+        },
+        {
+          "type": "bulleted_list",
+          "spans": [
+            { "text": "Closed vocabulary of 19 entity types", "marks": [] }
+          ]
+        },
+        {
+          "type": "code",
+          "language": "python",
+          "text": "entity = parse_entity(raw_payload)"
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "image",
+          "attachment_id": "attachment_01J8X000000000000000000015"
+        }
+      ]
+    },
+    "created_at": "2026-09-06T11:00:00.000Z",
+    "updated_at": "2026-09-18T14:20:00.000Z",
+    "parent_id": "collection_01J8X000000000000000000007",
+    "source": {
+      "provider": "notion",
+      "source_id": "page-arch-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "document_01J8X000000000000000000009",
+    "type": "document",
+    "title": "Neutral Entity Model RFC",
+    "content": {
+      "format": "plain",
+      "value": "Defines the minimum neutral entity schema across workspace adapters."
+    },
+    "created_at": "2026-09-07T09:45:00.000Z",
+    "updated_at": "2026-09-19T17:10:00.000Z",
+    "parent_id": "folder_01J8X000000000000000000005",
+    "source": {
+      "provider": "notion",
+      "source_id": "doc-rfc-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "custom_field_01J8X000000000000000000010",
+    "type": "custom_field",
+    "title": "Priority",
+    "name": "Priority",
+    "field_type": "select",
+    "options": ["P0", "P1", "P2"],
+    "created_at": "2026-09-08T10:00:00.000Z",
+    "updated_at": "2026-09-08T10:00:00.000Z",
+    "parent_id": "database_01J8X000000000000000000011",
+    "source": {
+      "provider": "notion",
+      "source_id": "prop-priority-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "database_01J8X000000000000000000011",
+    "type": "database",
+    "title": "Sprint Issue Tracker",
+    "schema": [
+      {
+        "id": "custom_field_01J8X000000000000000000010",
+        "type": "custom_field",
+        "title": "Priority",
+        "name": "Priority",
+        "field_type": "select",
+        "options": ["P0", "P1", "P2"],
+        "created_at": "2026-09-08T10:00:00.000Z",
+        "updated_at": "2026-09-08T10:00:00.000Z",
+        "parent_id": "database_01J8X000000000000000000011",
+        "source": {
+          "provider": "notion",
+          "source_id": "prop-priority-01"
+        }
+      },
+      {
+        "type": "unsupported_custom_field",
+        "name": "Rollup Effort",
+        "source_provider": "notion",
+        "source_type": "rollup",
+        "source_definition": {
+          "function": "sum",
+          "relation_property_name": "Sub-items"
+        }
+      }
+    ],
+    "created_at": "2026-09-08T10:00:00.000Z",
+    "updated_at": "2026-09-21T12:00:00.000Z",
+    "parent_id": "project_01J8X000000000000000000006",
+    "source": {
+      "provider": "notion",
+      "source_id": "db-tracker-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "database_record_01J8X000000000000000000012",
+    "type": "database_record",
+    "title": "Define Minimum Neutral Entity Model",
+    "database_id": "database_01J8X000000000000000000011",
+    "content": {
+      "format": "portad-richtext",
+      "value": [
+        {
+          "type": "quote",
+          "spans": [
+            { "text": "Parent tracking record for Sprint 9 Phase 3.", "marks": [{ "type": "italic" }] }
+          ]
+        }
+      ]
+    },
+    "created_at": "2026-09-09T09:00:00.000Z",
+    "updated_at": "2026-09-22T15:30:00.000Z",
+    "parent_id": "database_01J8X000000000000000000011",
+    "source": {
+      "provider": "notion",
+      "source_id": "rec-115"
+    },
+    "metadata": {},
+    "custom_fields": [
+      {
+        "field_id": "custom_field_01J8X000000000000000000010",
+        "name": "Priority",
+        "value": "P0"
+      }
+    ]
+  },
+  {
+    "id": "task_01J8X000000000000000000013",
+    "type": "task",
+    "title": "Provide representative synthetic examples or fixtures",
+    "status": "in_progress",
+    "assignee_ids": ["user_01J8X000000000000000000002"],
+    "due_at": "2026-09-30T18:00:00.000Z",
+    "created_at": "2026-09-10T10:30:00.000Z",
+    "updated_at": "2026-09-24T11:00:00.000Z",
+    "parent_id": "project_01J8X000000000000000000006",
+    "source": {
+      "provider": "notion",
+      "source_id": "tsk-124"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "comment_01J8X000000000000000000014",
+    "type": "comment",
+    "title": "Ensure all 19 Spec v0.1 entity types are represented.",
+    "parent_id": "task_01J8X000000000000000000013",
+    "created_at": "2026-09-11T13:15:00.000Z",
+    "updated_at": "2026-09-11T13:15:00.000Z",
+    "source": {
+      "provider": "notion",
+      "source_id": "cmt-001"
+    },
+    "metadata": {
+      "author_id": "user_01J8X000000000000000000002"
+    },
+    "custom_fields": []
+  },
+  {
+    "id": "attachment_01J8X000000000000000000015",
+    "type": "attachment",
+    "title": "spec-v0.1-diagram.png",
+    "filename": "spec-v0.1-diagram.png",
+    "mime_type": "image/png",
+    "size": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "download_status": "present",
+    "parent_id": "page_01J8X000000000000000000008",
+    "created_at": "2026-09-12T14:00:00.000Z",
+    "updated_at": "2026-09-12T14:00:00.000Z",
+    "source": {
+      "provider": "notion",
+      "source_id": "att-001"
+    },
+    "metadata": {
+      "note": "Illustrative 0-byte placeholder attachment metadata (SHA-256 matches empty payload)."
+    },
+    "custom_fields": []
+  },
+  {
+    "id": "tag_01J8X000000000000000000016",
+    "type": "tag",
+    "title": "sprint-9",
+    "color": "blue",
+    "created_at": "2026-09-12T15:00:00.000Z",
+    "updated_at": "2026-09-12T15:00:00.000Z",
+    "parent_id": "workspace_01J8X000000000000000000001",
+    "source": {
+      "provider": "notion",
+      "source_id": "tag-sprint9"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "relation_01J8X000000000000000000017",
+    "type": "relation",
+    "title": "",
+    "from": "tag_01J8X000000000000000000016",
+    "to": "task_01J8X000000000000000000013",
+    "relation_type": "tags",
+    "created_at": "2026-09-12T15:05:00.000Z",
+    "updated_at": "2026-09-12T15:05:00.000Z",
+    "parent_id": null,
+    "source": {
+      "provider": "notion",
+      "source_id": "rel-tag-task-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "relation_01J8X000000000000000000018",
+    "type": "relation",
+    "title": "",
+    "from": "task_01J8X000000000000000000013",
+    "to": "database_record_01J8X000000000000000000012",
+    "relation_type": "custom:sub_issue_of",
+    "created_at": "2026-09-12T15:10:00.000Z",
+    "updated_at": "2026-09-12T15:10:00.000Z",
+    "parent_id": null,
+    "source": {
+      "provider": "notion",
+      "source_id": "rel-subissue-01"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "activity_01J8X000000000000000000019",
+    "type": "activity",
+    "title": "Task status changed to in_progress",
+    "actor_id": "user_01J8X000000000000000000002",
+    "target_id": "task_01J8X000000000000000000013",
+    "action": "status_updated",
+    "created_at": "2026-09-13T09:00:00.000Z",
+    "updated_at": "2026-09-13T09:00:00.000Z",
+    "parent_id": "task_01J8X000000000000000000013",
+    "source": {
+      "provider": "notion",
+      "source_id": "act-001"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "permission_01J8X000000000000000000020",
+    "type": "permission",
+    "title": "Core Platform Team editor access on Project",
+    "subject": "team_01J8X000000000000000000004",
+    "object": "project_01J8X000000000000000000006",
+    "role": "editor",
+    "access": "read_write",
+    "created_at": "2026-09-14T10:00:00.000Z",
+    "updated_at": "2026-09-14T10:00:00.000Z",
+    "parent_id": "project_01J8X000000000000000000006",
+    "source": {
+      "provider": "notion",
+      "source_id": "perm-001"
+    },
+    "metadata": {},
+    "custom_fields": []
+  },
+  {
+    "id": "external_reference_01J8X000000000000000000021",
+    "type": "external_reference",
+    "title": "GitHub Issue #115 — Minimum Neutral Entity Model",
+    "url": "https://github.com/IndianjobsTech/portad-dashboard/issues/115",
+    "created_at": "2026-09-15T11:20:00.000Z",
+    "updated_at": "2026-09-15T11:20:00.000Z",
+    "parent_id": "task_01J8X000000000000000000013",
+    "source": {
+      "provider": "notion",
+      "source_id": "ext-gh-115"
+    },
+    "metadata": {},
+    "custom_fields": []
+  }
+
+]

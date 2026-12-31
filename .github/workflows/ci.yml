@@ -1,18 +1,18 @@
-﻿name: CI
+name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, chore/monorepo-foundation]
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  web:
-    name: web-ci
+  dashboard:
+    name: Dashboard
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -42,3 +42,67 @@ jobs:
 
       - name: End-to-end tests
         run: npm run test:e2e
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: apps/backend/uv.lock
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Lint
+        run: uv run ruff check .
+
+      # PostgreSQL integration tests are skipped when PORTAD_TEST_DATABASE_URL is not set.
+      - name: Unit tests
+        run: uv run pytest
+
+  core:
+    name: PortaD Core
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/portad-core
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: packages/portad-core/uv.lock
+
+      - name: Sync dependencies
+        run: uv sync
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Type check
+        run: uv run mypy
+
+      # Playwright browser E2E tests are skipped when Chromium is absent.
+      - name: Tests
+        run: uv run pytest
+
+      - name: Build package
+        run: uv build
